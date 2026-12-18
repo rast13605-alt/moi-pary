@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b12">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Мои пары"><link rel="manifest" href="./manifest.json"><link rel="icon" href="./icons/icon-192.png"><link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>Мои пары</title>
+<style>
+:root{--bg:#0b0b12;--panel:#171724;--panel2:#1d1d2c;--line:#2a2a3b;--text:#f4f3fb;--muted:#a5a4ba;--purple:#8b4dff;--purple2:#6328dc;--green:#45c486;--red:#ff647c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;padding-bottom:88px}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;color:inherit}
+header{padding:22px 18px 12px;display:flex;justify-content:space-between;align-items:center}h1{font-size:27px;margin:0;font-weight:750;letter-spacing:-.6px}.sub{color:var(--muted);font-size:13px;margin-top:2px}
+.wrap{padding:0 16px;max-width:760px;margin:auto}.panel{background:linear-gradient(145deg,#191926,#151520);border:1px solid #222233;border-radius:22px;padding:17px;margin:12px 0;box-shadow:0 8px 26px #0002}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 10px}.section-head h2{font-size:18px;margin:0}.muted{color:var(--muted)}.tiny{font-size:12px;color:var(--muted)}
+.hero{padding:20px;border-radius:24px;background:linear-gradient(130deg,#28144f,#19172a 70%);border:1px solid #493078;margin-top:10px}.hero .date{color:#d7c6ff;font-weight:600}.hero .next{font-size:12px;color:#c0b2df;margin-top:18px}.hero .subject{font-size:23px;font-weight:750;margin:3px 0}.hero .time{color:#c3bfd5}
+.days{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.day{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:10px 2px;text-align:center;color:var(--muted);font-size:12px}.day b{display:block;color:var(--text);font-size:14px}.day.active{background:linear-gradient(145deg,#6e31e9,#4b20ad);border-color:#8e5cff;color:#eee}
+.lesson{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.lesson:last-child{border:0}.num{color:#a879ff;font-weight:800;width:18px}.lesson-main{flex:1;min-width:0}.lesson-name{font-weight:650}.lesson-time{font-size:12px;color:var(--muted)}.room{font-size:12px;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{background:var(--panel);border:1px solid var(--line);border-radius:19px;padding:15px;min-height:84px;text-align:left}.tile .ico{font-size:21px;color:#a878ff}.tile strong{display:block;margin-top:5px}.tile small{color:var(--muted)}
+.avg-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.avg{background:#202033;border-radius:15px;padding:12px}.avg strong{font-size:22px;display:block}.avg .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#11111bee;border-top:1px solid #29293a;backdrop-filter:blur(16px);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:5}nav button{background:none;color:#85849a;font-size:11px;padding:5px 0}nav button span{display:block;font-size:21px;margin-bottom:2px}nav button.active{color:#a879ff}
+.page{display:none}.page.active{display:block}.btn{background:linear-gradient(135deg,#8c50ff,#632bd7);border-radius:13px;padding:10px 14px;font-weight:650}.btn.secondary{background:#29283b;color:#e6e2f4}.btn.danger{background:#49212d;color:#ff9aaa}.btn.small{padding:7px 10px;font-size:12px}.actions{display:flex;gap:7px;flex-wrap:wrap}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.field{margin:10px 0}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}.field input,.field select,.field textarea{width:100%;background:#10101a;color:var(--text);border:1px solid #343449;border-radius:12px;padding:11px;outline:none}.field textarea{min-height:90px;resize:vertical}.field input:focus,.field select:focus,.field textarea:focus{border-color:#8b4dff}
+.item{padding:13px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.grade{font-size:21px;font-weight:800;color:#c4a4ff}.pill{font-size:11px;background:#30234a;color:#cdb6ff;padding:4px 8px;border-radius:20px}.empty{text-align:center;padding:25px 10px;color:var(--muted)}
+.modal-bg{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;z-index:10}.modal-bg.show{display:flex}.modal{background:#171724;border:1px solid #343449;border-radius:24px 24px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));width:100%;max-height:88vh;overflow:auto}.modal h3{margin:0 0 14px}.modal-actions{display:flex;gap:8px;margin-top:15px}.modal-actions button{flex:1}
+.notice{color:var(--muted);font-size:12px;margin-top:10px}
+@media(min-width:650px){.wrap{padding:0 22px}.tiles{grid-template-columns:repeat(3,1fr)}.avg-grid{grid-template-columns:repeat(3,1fr)}.modal-bg{align-items:center;justify-content:center}.modal{max-width:480px;border-radius:24px}}
+</style>
+</head>
+<body>
+<header><div><h1>Мои пары</h1><div class="sub">З-48 · 1 курс</div></div><button class="btn secondary small" onclick="openSettings()">⚙</button></header>
+<main class="wrap">
+<section id="home" class="page active">
+ <div class="hero"><div class="date" id="todayLabel">Сегодня</div><div class="next">БЛИЖАЙШАЯ ПАРА</div><div class="subject" id="nextSubject">Добавь предметы в расписание</div><div class="time" id="nextTime">Расписание можно редактировать</div><div style="margin-top:14px;padding-top:12px;border-top:1px solid #493078"><div class="tiny" id="countLabel" style="color:#cbb8f5">ДО БЛИЖАЙШЕГО ЗВОНКА</div><div id="countdown" style="font-size:25px;font-weight:800;letter-spacing:.5px;color:#c5a5ff">--:--:--</div></div></div>
+ <div class="panel"><div class="row"><b>Быстрая заметка</b><button class="btn small" onclick="quickNote()">＋ Создать</button></div><div class="tiny">Запиши важную мысль, не открывая отдельный раздел.</div></div>
+ <div class="section-head"><h2>Расписание на неделю</h2><button class="btn secondary small" onclick="showPage('schedule')">Изменить</button></div>
+ <div class="days" id="homeDays"></div><div class="panel" id="homeLessons"></div>
+ <div class="tiles">
+  <button class="tile" onclick="showPage('homework')"><span class="ico">▣</span><strong>Домашние задания</strong><small id="hwCount">0 активных</small></button>
+  <button class="tile" onclick="showPage('grades')"><span class="ico">★</span><strong>Оценки</strong><small id="overallSmall">Общий средний: —</small></button>
+  <button class="tile" onclick="showPage('calendar')"><span class="ico">▦</span><strong>Календарь</strong><small id="eventCount">События и контрольные</small></button>
+  <button class="tile" onclick="showPage('notes')"><span class="ico">✎</span><strong>Заметки</strong><small>Быстрые записи</small></button>
+ </div>
+ <div class="section-head"><h2>Средние баллы по предметам</h2><button class="btn secondary small" onclick="showPage('grades')">Все</button></div>
+ <div class="panel"><div class="avg-grid" id="homeAverages"></div></div>
+</section>
+<section id="schedule" class="page">
+ <div class="section-head"><h2>Расписание</h2><button class="btn" onclick="editLesson()">＋ Пара</button></div>
+ <div class="days" id="scheduleDays"></div><div class="panel" id="scheduleList"></div><div class="section-head"><h2>Изменения на дату</h2></div><div class="panel"><div class="field"><label>Выбрать дату</label><input id="exceptionDate" type="date"></div><div class="actions"><button class="btn" onclick="editException()">＋ Замена / отмена пары</button></div><div id="exceptionList"></div><p class="notice">Изменения действуют только на выбранную дату и не меняют основное расписание.</p></div>
+ <p class="notice">Нажми на пару, чтобы изменить её. Расписание сохраняется на этом устройстве.</p>
+</section>
+<section id="grades" class="page">
+ <div class="section-head"><h2>Оценки</h2><button class="btn" onclick="editGrade()">＋ Оценка</button></div>
+ <div class="panel"><div class="tiny">ОБЩИЙ СРЕДНИЙ БАЛЛ</div><div style="font-size:34px;font-weight:800" id="overall">—</div><div class="tiny">Среднее по всем добавленным оценкам с учётом веса</div></div>
+ <div class="section-head"><h2>По предметам</h2></div><div class="panel" id="subjectAverages"></div>
+ <div class="section-head"><h2>Все оценки</h2></div><div class="panel" id="gradeList"></div>
+</section>
+<section id="homework" class="page">
+ <div class="section-head"><h2>Домашние задания</h2><button class="btn" onclick="editHomework()">＋ Добавить</button></div>
+ <div class="panel" id="homeworkList"></div>
+</section>
+<section id="calendar" class="page">
+ <div class="section-head"><h2>Календарь</h2><button class="btn" onclick="editEvent()">＋ Событие</button></div>
+ <div class="panel"><div class="tiny">КОНТРОЛЬНЫЕ И ВАЖНЫЕ ДАТЫ</div><div id="eventList"></div></div>
+</section>
+<section id="notes" class="page">
+ <div class="section-head"><h2>Заметки</h2><button class="btn" onclick="editNote()">＋ Заметка</button></div>
+ <div class="panel" id="notesList"></div>
+</section>
+</main>
+<nav>
+<button class="active" data-page="home" onclick="showPage('home')"><span>⌂</span>Главная</button>
+<button data-page="schedule" onclick="showPage('schedule')"><span>▦</span>Расписание</button>
+<button data-page="grades" onclick="showPage('grades')"><span>★</span>Оценки</button>
+<button data-page="calendar" onclick="showPage('calendar')"><span>▣</span>Календарь</button>
+<button data-page="more" onclick="showMore()"><span>•••</span>Ещё</button>
+</nav>
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()"><div class="modal"><div id="modalContent"></div></div></div>
+<script>
+const DAYS=['Пн','Вт','Ср','Чт','Пт'];
+const LESSON_TIMES=['08:30–10:00','10:15–11:00 / 11:45–12:30','12:40–14:10','14:20–15:50','16:10–17:40','17:45–19:15','19:20–20:50'];
+const COLORS=['#9b69ff','#3992ff','#37b56c','#e34aa6','#e6a23c','#4bc2c8'];
+let data=load();
+function fresh(){return {lessons:[],grades:[],homework:[],events:[],notes:[],exceptions:[]}}
+function load(){try{const old=JSON.parse(localStorage.getItem('moi_pary_v1')||'{}');const d=Object.assign(fresh(),old);if(!Array.isArray(d.exceptions))d.exceptions=[];if(Array.isArray(d.lessons))d.lessons=d.lessons.map(x=>({...x,time:(Number(x.number)>=1&&Number(x.number)<=7)?LESSON_TIMES[Number(x.number)-1]:(x.time||'')}));return d}catch(e){return fresh()}}
+function save(){try{localStorage.setItem('moi_pary_v1',JSON.stringify(data));render()}catch(e){alert('Не удалось сохранить данные. Экспортируй резервную копию и освободи место в браузере.')}}
+let selectedDay=(new Date().getDay()+6)%7;if(selectedDay>4)selectedDay=0;
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(n){return n==null?'—':Number(n).toFixed(2).replace(/\.?0+$/,'')}
+function subjects(){return [...new Set([...data.lessons.map(x=>x.subject),...data.grades.map(x=>x.subject),...data.homework.map(x=>x.subject)].filter(Boolean))].sort()}
+function avg(list){let w=list.reduce((s,x)=>s+(Number(x.value)*Number(x.weight||1)),0),d=list.reduce((s,x)=>s+Number(x.weight||1),0);return d?w/d:null}
+function subjectAvg(s){return avg(data.grades.filter(x=>x.subject===s))}
+function allAvg(){return avg(data.grades)}
+function showPage(p){if(p==='more'){showMore();return}document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));render()}
+function showMore(){let choice=prompt('Открыть: 1 — домашние задания, 2 — заметки, 3 — настройки');if(choice==='1')showPage('homework');else if(choice==='2')showPage('notes');else if(choice==='3')openSettings()}
+function dayButtons(id){document.getElementById(id).innerHTML=DAYS.map((d,i)=>`<button class="day ${selectedDay===i?'active':''}" onclick="selectedDay=${i};render()"><b>${d}</b>${i===selectedDay?'Выбран':''}</button>`).join('')}
+function lessonRows(list,editable=false){if(!list.length)return '<div class="empty">На этот день пары не добавлены</div>';return list.map((x)=>`<div class="lesson" ${editable?`onclick="editLesson('${x.id}')"`:''}><div class="num">${x.number||'•'}</div><div class="lesson-main"><div class="lesson-name">${esc(x.subject)}</div><div class="lesson-time">${esc(x.time||'Время не указано')}</div></div><div class="room">${editable?`<button class="btn danger small" onclick="event.stopPropagation();removeItem('lessons','${x.id}')">×</button>`:esc(x.room||'')}</div></div>`).join('')}
+function localDateKey(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
+function lessonsForDate(date){const day=(date.getDay()+6)%7;if(day>4)return [];let list=data.lessons.filter(x=>x.day===day).map(x=>({...x}));const key=localDateKey(date);for(const ex of data.exceptions.filter(x=>x.date===key)){list=list.filter(x=>x.number!==ex.number);if(!ex.cancelled)list.push({id:ex.id,day,number:ex.number,subject:ex.subject,time:LESSON_TIMES[ex.number-1]});}return list.sort((a,b)=>(a.number||0)-(b.number||0))}
+function renderHome(){let d=new Date();document.getElementById('todayLabel').textContent=d.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});let todays=lessonsForDate(d);let next=todays.find(x=>x.subject);document.getElementById('nextSubject').textContent=next?next.subject:'Нет добавленных пар';document.getElementById('nextTime').textContent=next?next.time:'Сегодня занятий нет';dayButtons('homeDays');document.getElementById('homeLessons').innerHTML=lessonRows(todays);document.getElementById('hwCount').textContent=data.homework.filter(x=>!x.done).length+' активных';document.getElementById('overallSmall').textContent='Общий средний: '+fmt(allAvg());document.getElementById('eventCount').textContent=data.events.length+' событий';document.getElementById('homeAverages').innerHTML=subjects().map((s,i)=>`<div class="avg"><div class="tiny"><span class="dot" style="background:${COLORS[i%COLORS.length]}"></span>${esc(s)}</div><strong>${fmt(subjectAvg(s))}</strong></div>`).join('')||'<div class="empty">Добавь оценки, чтобы увидеть средний балл</div>'}
+function renderSchedule(){dayButtons('scheduleDays');let list=data.lessons.filter(x=>x.day===selectedDay).sort((a,b)=>(a.number||0)-(b.number||0));document.getElementById('scheduleList').innerHTML=lessonRows(list,true);const dateEl=document.getElementById('exceptionDate');if(dateEl&&!dateEl.value){const d=new Date();const offset=d.getTimezoneOffset();dateEl.value=new Date(d.getTime()-offset*60000).toISOString().slice(0,10)}renderExceptions()}
+function renderGrades(){document.getElementById('overall').textContent=fmt(allAvg());document.getElementById('subjectAverages').innerHTML=subjects().map((s,i)=>`<div class="row item"><div><span class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${COLORS[i%COLORS.length]};margin-right:8px"></span><b>${esc(s)}</b><div class="tiny">${data.grades.filter(x=>x.subject===s).length} оценок</div></div><div class="grade">${fmt(subjectAvg(s))}</div></div>`).join('')||'<div class="empty">Пока нет предметов и оценок</div>';document.getElementById('gradeList').innerHTML=data.grades.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(x=>`<div class="item row"><div><b>${esc(x.subject)}</b><div class="tiny">${esc(x.date||'')} · вес ${x.weight||1}${x.comment?' · '+esc(x.comment):''}</div></div><div class="row"><span class="grade">${esc(x.value)}</span><button class="btn secondary small" onclick="editGrade('${x.id}')">Изм.</button><button class="btn danger small" onclick="removeItem('grades','${x.id}')">×</button></div></div>`).join('')||'<div class="empty">Добавь первую оценку</div>'}
+function renderHomework(){document.getElementById('homeworkList').innerHTML=data.homework.slice().sort((a,b)=>(a.due||'').localeCompare(b.due||'')).map(x=>`<div class="item"><div class="row"><b style="${x.done?'text-decoration:line-through;color:#888':''}">${esc(x.subject)}</b><span class="pill">${x.done?'Сделано':'Не сделано'}</span></div><div style="margin:5px 0">${esc(x.text)}</div><div class="tiny">Срок: ${esc(x.due||'не указан')}</div><div class="actions" style="margin-top:9px"><button class="btn secondary small" onclick="toggleHomework('${x.id}')">${x.done?'Вернуть':'Отметить сделанным'}</button><button class="btn secondary small" onclick="editHomework('${x.id}')">Изменить</button><button class="btn danger small" onclick="removeItem('homework','${x.id}')">Удалить</button></div></div>`).join('')||'<div class="empty">Домашних заданий пока нет</div>'}
+function renderEvents(){document.getElementById('eventList').innerHTML=data.events.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(x=>`<div class="item row"><div><b>${esc(x.title)}</b><div class="tiny">${esc(x.date||'')} · ${esc(x.subject||'')}</div>${x.description?`<div class="tiny">${esc(x.description)}</div>`:''}</div><div class="actions"><button class="btn secondary small" onclick="editEvent('${x.id}')">Изм.</button><button class="btn danger small" onclick="removeItem('events','${x.id}')">×</button></div></div>`).join('')||'<div class="empty">Событий пока нет</div>'}
+function renderNotes(){document.getElementById('notesList').innerHTML=data.notes.map(x=>`<div class="item"><div class="row"><b>${esc(x.title)}</b><div class="actions"><button class="btn secondary small" onclick="editNote('${x.id}')">Изм.</button><button class="btn danger small" onclick="removeItem('notes','${x.id}')">×</button></div></div><div style="white-space:pre-wrap;margin-top:7px">${esc(x.text)}</div></div>`).join('')||'<div class="empty">Заметок пока нет</div>'}
+function render(){renderHome();renderSchedule();renderGrades();renderHomework();renderEvents();renderNotes();tickCountdown()}
+
+function tickCountdown(){
+ const now=new Date(), day=(now.getDay()+6)%7, nowMin=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
+ const lessons=lessonsForDate(now);
+ let points=[];
+ for(const l of lessons){
+  const chunks=String(l.time||'').match(/\d{1,2}:\d{2}/g)||[];
+  for(let i=0;i+1<chunks.length;i+=2){
+   const [sh,sm]=chunks[i].split(':').map(Number),[eh,em]=chunks[i+1].split(':').map(Number);
+   points.push({min:sh*60+sm,type:'start',subject:l.subject});
+   points.push({min:eh*60+em,type:'end',subject:l.subject});
+  }
+ }
+ points.sort((a,b)=>a.min-b.min);
+ let next=points.find(x=>x.min>nowMin);
+ let label='ДО БЛИЖАЙШЕГО ЗВОНКА';
+ if(!next){document.getElementById('countLabel').textContent=day>4?'ЗАНЯТИЙ СЕГОДНЯ НЕТ':'ЗАНЯТИЯ НА СЕГОДНЯ ЗАКОНЧИЛИСЬ';document.getElementById('countdown').textContent='До завтра';return}
+ label=next.type==='start'?'ДО НАЧАЛА ПАРЫ':'ДО КОНЦА ПАРЫ';
+ const seconds=Math.max(0,Math.floor((next.min-nowMin)*60));
+ const hh=String(Math.floor(seconds/3600)).padStart(2,'0'),mm=String(Math.floor(seconds%3600/60)).padStart(2,'0'),ss=String(seconds%60).padStart(2,'0');
+ document.getElementById('countLabel').textContent=label+(next.subject?' · '+next.subject.toUpperCase():'');
+ document.getElementById('countdown').textContent=hh+':'+mm+':'+ss;
+}
+
+setInterval(tickCountdown,1000);
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function modal(title,body,saveFn){document.getElementById('modalContent').innerHTML=`<h3>${title}</h3>${body}<div class="modal-actions"><button class="btn secondary" onclick="closeModal()">Отмена</button><button class="btn" id="modalSave">Сохранить</button></div>`;document.getElementById('modalBg').classList.add('show');document.getElementById('modalSave').onclick=saveFn}
+function closeModal(){document.getElementById('modalBg').classList.remove('show')}
+function val(id){return document.getElementById(id).value.trim()}
+function field(id,label,value='',type='text',extra=''){return `<div class="field"><label>${label}</label><input id="${id}" type="${type}" value="${esc(value)}" ${extra}></div>`}
+function subjectOptions(value=''){let opts=subjects();if(value&&!opts.includes(value))opts.push(value);return `<div class="field"><label>Предмет</label><input id="fsubject" list="subjects" value="${esc(value)}" placeholder="Например, математика" required><datalist id="subjects">${opts.map(s=>`<option value="${esc(s)}">`).join('')}</datalist></div>`}
+function editLesson(id){let x=data.lessons.find(z=>z.id===id)||{day:selectedDay,number:1,subject:''};modal('Пара',`<div class="field"><label>День недели</label><select id="fday">${DAYS.map((d,i)=>`<option value="${i}" ${x.day===i?'selected':''}>${d}</option>`).join('')}</select></div><div class="field"><label>Номер пары</label><select id="fnumber">${LESSON_TIMES.map((t,i)=>`<option value="${i+1}" ${x.number===i+1?'selected':''}>${i+1} · ${t}</option>`).join('')}</select></div>${subjectOptions(x.subject)}<p class="notice">Время устанавливается автоматически по номеру пары.</p>`,()=>{let o={id:x.id||uid(),day:+val('fday'),number:+val('fnumber'),subject:val('fsubject'),time:LESSON_TIMES[+val('fnumber')-1]};if(!o.subject)return alert('Укажи предмет');if(x.id)data.lessons=data.lessons.map(z=>z.id===id?o:z);else data.lessons.push(o);selectedDay=o.day;closeModal();save()})}
+function renderExceptions(){const el=document.getElementById('exceptionList');if(!el)return;const date=document.getElementById('exceptionDate').value;const rows=data.exceptions.filter(x=>x.date===date);el.innerHTML=rows.map(x=>`<div class="item row"><div><b>${x.number} пара · ${x.cancelled?'Отменена':esc(x.subject)}</b><div class="tiny">${esc(date)}${!x.cancelled?' · '+LESSON_TIMES[x.number-1]:''}</div></div><div class="actions"><button class="btn secondary small" onclick="editException('${x.id}')">Изм.</button><button class="btn danger small" onclick="removeException('${x.id}')">×</button></div></div>`).join('')||'<div class="empty">На эту дату замен и отмен нет</div>'}
+function editException(id){const date=document.getElementById('exceptionDate').value;if(!date)return alert('Выбери дату');const x=data.exceptions.find(z=>z.id===id)||{date,number:1,subject:'',cancelled:false};modal('Замена или отмена пары',`<div class="field"><label>Дата</label><input id="exdate" type="date" value="${esc(x.date)}"></div><div class="field"><label>Номер пары</label><select id="exnumber">${LESSON_TIMES.map((t,i)=>`<option value="${i+1}" ${x.number===i+1?'selected':''}>${i+1} · ${t}</option>`).join('')}</select></div><div class="field"><label>Действие</label><select id="excanceled" onchange="document.getElementById('exsubjectWrap').style.display=this.value==='true'?'none':'block'"><option value="false" ${!x.cancelled?'selected':''}>Заменить предмет</option><option value="true" ${x.cancelled?'selected':''}>Отменить пару</option></select></div><div id="exsubjectWrap" style="${x.cancelled?'display:none':''}">${subjectOptions(x.subject)}</div>`,()=>{const cancelled=val('excanceled')==='true';const o={id:x.id||uid(),date:val('exdate'),number:+val('exnumber'),cancelled,subject:cancelled?'':val('fsubject')};if(!o.date)return alert('Укажи дату');if(new Date(o.date+'T12:00:00').getDay()===0||new Date(o.date+'T12:00:00').getDay()===6)return alert('Изменения расписания доступны только с понедельника по пятницу');if(!o.cancelled&&!o.subject)return alert('Укажи предмет');if(x.id)data.exceptions=data.exceptions.map(z=>z.id===id?o:z);else{data.exceptions=data.exceptions.filter(z=>!(z.date===o.date&&z.number===o.number));data.exceptions.push(o);}document.getElementById('exceptionDate').value=o.date;closeModal();save()})}
+function removeException(id){if(confirm('Удалить изменение на эту дату?')){data.exceptions=data.exceptions.filter(x=>x.id!==id);save()}}
+function quickNote(){editNote()}
+function editGrade(id){let x=data.grades.find(z=>z.id===id)||{subject:'',value:5,date:localDateKey(new Date()),weight:1,comment:''};modal('Оценка',`${subjectOptions(x.subject)}${field('fvalue','Оценка (1–5)',x.value,'number','min="1" max="5" step="0.1"')}${field('fdate','Дата',x.date,'date')}${field('fweight','Вес оценки',x.weight,'number','min="0.1" max="10" step="0.1')}${field('fcomment','Комментарий',x.comment)}`,()=>{let o={id:x.id||uid(),subject:val('fsubject'),value:+val('fvalue'),date:val('fdate'),weight:+val('fweight')||1,comment:val('fcomment')};if(!o.subject||!o.value||o.value<1||o.value>5)return alert('Проверь предмет и оценку от 1 до 5');if(x.id)data.grades=data.grades.map(z=>z.id===id?o:z);else data.grades.push(o);closeModal();save()})}
+function editHomework(id){let x=data.homework.find(z=>z.id===id)||{subject:'',text:'',due:'',done:false};modal('Домашнее задание',`${subjectOptions(x.subject)}<div class="field"><label>Что задать</label><textarea id="ftext">${esc(x.text)}</textarea></div>${field('fdue','Срок сдачи',x.due,'date')}`,()=>{let o={id:x.id||uid(),subject:val('fsubject'),text:val('ftext'),due:val('fdue'),done:x.done};if(!o.subject||!o.text)return alert('Заполни предмет и задание');if(x.id)data.homework=data.homework.map(z=>z.id===id?o:z);else data.homework.push(o);closeModal();save()})}
+function toggleHomework(id){data.homework=data.homework.map(x=>x.id===id?{...x,done:!x.done}:x);save()}
+function editEvent(id){let x=data.events.find(z=>z.id===id)||{title:'',date:localDateKey(new Date()),subject:'',description:''};modal('Событие',`${field('ftitle','Название',x.title)}${field('fdate','Дата',x.date,'date')}${subjectOptions(x.subject)}<div class="field"><label>Описание</label><textarea id="fdescription">${esc(x.description||'')}</textarea></div>`,()=>{let o={id:x.id||uid(),title:val('ftitle'),date:val('fdate'),subject:val('fsubject'),description:val('fdescription')};if(!o.title||!o.date)return alert('Укажи название и дату');if(x.id)data.events=data.events.map(z=>z.id===id?o:z);else data.events.push(o);closeModal();save()})}
+function editNote(id){let x=data.notes.find(z=>z.id===id)||{title:'',text:''};modal('Заметка',`${field('ftitle','Заголовок',x.title)}<div class="field"><label>Текст</label><textarea id="ftext">${esc(x.text)}</textarea></div>`,()=>{let o={id:x.id||uid(),title:val('ftitle')||'Без названия',text:val('ftext')};if(x.id)data.notes=data.notes.map(z=>z.id===id?o:z);else data.notes.unshift(o);closeModal();save()})}
+function removeItem(type,id){if(confirm('Удалить эту запись?')){data[type]=data[type].filter(x=>x.id!==id);save()}}
+function openSettings(){modal('Настройки',`<p class="muted">Все данные хранятся локально в браузере на этом устройстве. Для переноса на GitHub Pages сначала открой старую версию, скачай резервную копию, затем импортируй её в опубликованную версию.</p><div class="actions"><button class="btn secondary" onclick="exportData()">Скачать резервную копию</button><label class="btn secondary">Импорт копии<input type="file" accept="application/json" hidden onchange="importData(event)"></label></div><p class="notice">Сброс удалит оценки, расписание, задания, события и заметки.</p><button class="btn danger" onclick="if(confirm('Точно удалить все данные?')){data=fresh();save();closeModal()}">Сбросить все данные</button>`,()=>closeModal())}
+function exportData(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=u;a.download='moi-pary-backup.json';a.click();URL.revokeObjectURL(u)}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{const incoming=JSON.parse(r.result);if(!confirm('Импорт заменит текущие данные приложения. Перед продолжением убедись, что есть резервная копия. Продолжить?'))return;data=Object.assign(fresh(),incoming);save();closeModal();alert('Данные импортированы')}catch(err){alert('Не удалось прочитать файл')}};r.readAsText(f)}
+document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(err=>console.warn('SW registration failed',err)));}
+</script>
+</body></html>
