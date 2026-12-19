@@ -436,7 +436,7 @@ function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader
 let aiMessages=[];
 function aiPrompt(text){const input=document.getElementById('aiInput');if(input){input.value=text;input.focus()}}
 function aiSend(event){event.preventDefault();const input=document.getElementById('aiInput'),text=(input?.value||'').trim();if(!text)return;const area=document.getElementById('aiMessages');if(!area)return;const welcome=area.querySelector('.ai-welcome');if(welcome)welcome.remove();const user=document.createElement('div');user.className='ai-message user';user.textContent=text;area.append(user);input.value='';const note=document.createElement('div');note.className='ai-message system';note.textContent='Сообщение отображено, но настоящий ИИ ещё не подключён. Следующий этап — безопасно настроить сервер и API-ключ.';area.append(note);area.scrollTop=area.scrollHeight}
-\ndocument.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
+document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
 render();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(err=>console.warn('SW registration failed',err)));}
 </script>
