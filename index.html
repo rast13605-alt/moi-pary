@@ -494,10 +494,10 @@ function aiFormatText(raw){
  html=html.replace(/^####\s+(.+)$/gm,'<h4>$1</h4>').replace(/^###\s+(.+)$/gm,'<h4>$1</h4>').replace(/^##\s+(.+)$/gm,'<h3>$1</h3>').replace(/^#\s+(.+)$/gm,'<h3>$1</h3>');
  html=html.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>');
  html=html.replace(/(?:<strong>)?Ответ:(?:<\/strong>)?\s*((?:@@MATH\d+@@)|(?:[^<\n]{1,100}))/i,'<div class="ai-answer"><div class="ai-answer-label">ОТВЕТ</div>$1</div>');
- html=html.replace(/^\\s*[-*]\\s+(.+)$/gm,'• $1');
- const lines=html.split('\\n'),formatted=[];
- const splitCells=line=>line.trim().replace(/^\\|/,'').replace(/\\|$/,'').split('|').map(cell=>cell.trim());
- const isSeparator=line=>/^\\s*\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)+\\|?\\s*$/.test(line);
+ html=html.replace(/^\s*[-*]\s+(.+)$/gm,'• $1');
+ const lines=html.split('\n'),formatted=[];
+ const splitCells=line=>line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(cell=>cell.trim());
+ const isSeparator=line=>/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line);
  for(let i=0;i<lines.length;i++){
   if(lines[i].includes('|')&&i+1<lines.length&&isSeparator(lines[i+1])){
    const rows=[splitCells(lines[i])];i+=2;
@@ -509,7 +509,7 @@ function aiFormatText(raw){
    table+='</tbody></table></div>';formatted.push(table);
   }else{formatted.push(lines[i].trim()?lines[i]:'<span class="ai-line-gap"></span>')}
  }
- html=formatted.join('');
+ html=formatted.join('\n');
  html=html.replace(/@@MATH(\d+)@@/g,(_,i)=>math[Number(i)]||'');
  return html;
 }
