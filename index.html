@@ -610,39 +610,56 @@ async function aiToolRequest(imageData,prompt){
  if(!response.ok||!data.reply)throw new Error(data.error||'ИИ не смог обработать фотографию.');
  return data.reply;
 }
+async function aiNotesTextRequest(prompt){
+ const response=await fetch('https://moi-pary-ai.vladonik222.workers.dev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[
+  {role:'system',content:'Ты — аккуратный редактор учебных записей. Используй только предоставленный пользователем текст. Не добавляй факты, даты, имена, названия, объяснения или сведения из внешних знаний. Если информации нет в исходном тексте, не дополняй её.'},
+  {role:'user',content:prompt}
+ ]})});
+ let data={};try{data=await response.json()}catch(e){}
+ if(!response.ok||!data.reply)throw new Error(data.error||'ИИ не смог обработать текст.');
+ return data.reply;
+}
 function aiOpenNotesTool(){
  const title='Конспект из фотографии';
- const desc='Сфотографируй страницу учебника или тетради. ИИ распознает текст и оформит его как понятный конспект.';
- const body='<p class="muted">'+desc+'</p><input id="aiNotesCamera" type="file" accept="image/*" capture="environment" hidden><div class="actions"><button class="btn" type="button" onclick="document.getElementById(\'aiNotesCamera\').click()">📷 Сделать фото</button><label class="btn secondary">Выбрать из галереи<input id="aiNotesGallery" type="file" accept="image/*" hidden></label></div><div id="aiNotesPreview" class="notice">Фото пока не выбрано.</div><p class="notice">Лучше фотографировать одну страницу целиком, при хорошем освещении.</p>';
+ const desc='Сначала ИИ расшифрует рукопись. Ты сможешь исправить ошибки, и только после подтверждения будет создан конспект.';
+ const body='<p class="muted">'+desc+'</p><input id="aiNotesCamera" type="file" accept="image/*" capture="environment" hidden><div class="actions"><button class="btn" type="button" onclick="document.getElementById(\'aiNotesCamera\').click()">📷 Сделать фото</button><label class="btn secondary">Выбрать из галереи<input id="aiNotesGallery" type="file" accept="image/*" hidden></label></div><div id="aiNotesPreview" class="notice">Фото пока не выбрано.</div><p class="notice">Фотографируй одну страницу целиком, при хорошем освещении. Соседняя страница не должна попадать в кадр.</p>';
  modal(title,body,async()=>{
   const camera=document.getElementById('aiNotesCamera'),gallery=document.getElementById('aiNotesGallery');
   const file=(camera.files&&camera.files[0])||(gallery.files&&gallery.files[0]);
   if(!file)return alert('Сначала выбери фотографию.');
-  const save=document.getElementById('modalSave');save.disabled=true;save.textContent='Создаю конспект…';
+  const save=document.getElementById('modalSave');save.disabled=true;save.textContent='Расшифровываю текст…';
   try{
    const imageData=await aiReadImageFile(file);
-   const prompt='Работай как специалист по чтению русской рукописи. На фото тетрадная запись курсивом. ВАЖНО: сначала внимательно прочитай изображение построчно, учитывай соединения букв, окончания слов, грамматику и смысл соседних предложений. Не воспринимай каждую плохо различимую букву как отдельное неразборчивое слово. Если слово частично видно, восстанови его по буквам и контексту, но не меняй смысл. Не придумывай целые предложения. Не смешивай текст с соседней страницей; учитывай только реально видимую часть. Сначала выведи раздел «Расшифровка текста» — максимально близкую к оригиналу запись абзацами, сохраняя факты и важные формулировки. Исправляй только явные описки. Ставь [неразборчиво] только там, где слово действительно невозможно прочитать; если сомневаешься в одном слове, предложи 1–2 варианта в скобках с пометкой «возможно». Затем создай раздел «Аккуратный конспект»: короткий заголовок, разделы по теме, основные мысли списком, определения и термины, формулы (если есть), краткий итог. Конспект должен опираться только на расшифрованный текст и не добавлять внешних фактов. Если край страницы обрезан или часть строки закрыта, прямо укажи это. Пиши по-русски, без вступления и без выдуманных деталей.';
-   const result=await aiToolRequest(imageData,prompt);
-   const safe=aiFormatText(result);
+   const prompt='Расшифруй рукописный русский текст на фотографии тетради. Верни ТОЛЬКО дословную расшифровку видимого текста, сохраняя абзацы и порядок строк. Это этап OCR, НЕ составляй конспект, НЕ пересказывай, НЕ исправляй стиль, НЕ объясняй тему. Не используй исторические или общие знания. Не добавляй даты, имена, события или предложения, которых нет на изображении. Не угадывай целые слова по одному лишь смыслу: если слово действительно невозможно прочитать, поставь [неразборчиво]; если видны варианты, напиши [возможно: вариант 1 / вариант 2]. Не смешивай текст с соседней страницей. Не дополняй обрезанные строки. Сохраняй все различимые цифры и даты точно. Если строка неразборчива, отметь только её фрагмент, а не весь абзац.';
+   const transcription=await aiToolRequest(imageData,prompt);
    const content=document.getElementById('modalContent');
-   content.innerHTML='<h3>'+title+'</h3><div class="ai-notes-result" style="max-height:55vh;overflow:auto;line-height:1.6;padding:4px 1px">'+safe+'</div><div class="modal-actions"><button class="btn secondary" type="button" onclick="closeModal()">Готово</button><button class="btn" type="button" id="aiNotesSave">Сохранить конспект</button></div><div id="aiNotesSaveStatus" class="notice" aria-live="polite"></div>';
-   document.getElementById('aiNotesSave').onclick=()=>{
+   content.innerHTML='<h3>'+title+'</h3><p class="notice">Шаг 1 из 2 · Проверь расшифровку. Исправь ошибки прямо в поле ниже. Конспект будет создан только из подтверждённого тобой текста.</p><textarea id="aiNotesTranscript" rows="12" style="width:100%;min-height:260px;resize:vertical;box-sizing:border-box" aria-label="Расшифровка текста">'+esc(transcription)+'</textarea><div class="modal-actions"><button class="btn secondary" type="button" onclick="closeModal()">Отмена</button><button class="btn" type="button" id="aiNotesMakeSummary">Создать конспект</button></div>';
+   document.getElementById('aiNotesMakeSummary').onclick=async()=>{
+    const approved=document.getElementById('aiNotesTranscript').value.trim();
+    if(!approved)return alert('Расшифровка пустая. Добавь текст или отмени.');
+    const btn=document.getElementById('aiNotesMakeSummary');btn.disabled=true;btn.textContent='Составляю конспект…';
     try{
-     const key='moiParyAiNotes',items=JSON.parse(localStorage.getItem(key)||'[]');
-     const heading=(result.split(/\r?\n/).map(x=>x.replace(/^#+\s*/, '').trim()).find(Boolean)||'Новый конспект').slice(0,90);
-     items.unshift({id:Date.now(),title:heading,text:result,createdAt:new Date().toISOString()});
-     localStorage.setItem(key,JSON.stringify(items.slice(0,50)));
-     document.getElementById('aiNotesSaveStatus').textContent='✓ Конспект сохранён на этом устройстве.';
-     document.getElementById('aiNotesSave').textContent='Сохранено';
-     document.getElementById('aiNotesSave').disabled=true;
-    }catch(error){document.getElementById('aiNotesSaveStatus').textContent='Не удалось сохранить конспект. Возможно, не хватает памяти.'}
+     const summary=await aiNotesTextRequest('Составь краткий, аккуратно структурированный учебный конспект ИСКЛЮЧИТЕЛЬНО из текста между маркерами. Не используй внешние знания и не исправляй факты. Запрещено добавлять любые даты, имена, названия учреждений, события, причины или выводы, которых буквально нет в исходном тексте. Сохраняй все даты и числа без изменений. Если исходный текст неполный или неясный, оставь пометку о неясности, не заполняй пробелы. Можно сократить повторы, но нельзя менять смысл. Заголовок формулируй только по явно указанной теме. Верни Markdown: заголовок, основные мысли списком, термины (только если они есть в тексте), краткий итог (только если его можно составить без новых фактов).\n\n--- НАЧАЛО ПОДТВЕРЖДЁННОГО ТЕКСТА ---\n'+approved+'\n--- КОНЕЦ ПОДТВЕРЖДЁННОГО ТЕКСТА ---');
+     const safe=aiFormatText(summary);
+     content.innerHTML='<h3>'+title+'</h3><p class="notice">Шаг 2 из 2 · Конспект создан из подтверждённой расшифровки.</p><div class="ai-notes-result" style="max-height:48vh;overflow:auto;line-height:1.6;padding:4px 1px">'+safe+'</div><details style="margin-top:12px"><summary>Показать исходную расшифровку</summary><div style="white-space:pre-wrap;margin-top:8px">'+esc(approved)+'</div></details><div class="modal-actions"><button class="btn secondary" type="button" onclick="closeModal()">Готово</button><button class="btn" type="button" id="aiNotesSave">Сохранить конспект</button></div><div id="aiNotesSaveStatus" class="notice" aria-live="polite"></div>';
+     document.getElementById('aiNotesSave').onclick=()=>{
+      try{
+       const key='moiParyAiNotes',items=JSON.parse(localStorage.getItem(key)||'[]');
+       const heading=(summary.split(/\r?\n/).map(x=>x.replace(/^#+\s*/, '').trim()).find(Boolean)||'Новый конспект').slice(0,90);
+       items.unshift({id:Date.now(),title:heading,text:summary,transcription:approved,createdAt:new Date().toISOString()});
+       localStorage.setItem(key,JSON.stringify(items.slice(0,50)));
+       document.getElementById('aiNotesSaveStatus').textContent='✓ Конспект и расшифровка сохранены на этом устройстве.';
+       document.getElementById('aiNotesSave').textContent='Сохранено';document.getElementById('aiNotesSave').disabled=true;
+      }catch(error){document.getElementById('aiNotesSaveStatus').textContent='Не удалось сохранить. Возможно, не хватает памяти.'}
+     };
+    }catch(error){alert(error.message||'Не удалось создать конспект.');btn.disabled=false;btn.textContent='Создать конспект'}
    };
-  }catch(error){alert(error.message||'Не удалось создать конспект.');save.disabled=false;save.textContent='Создать конспект'}
+  }catch(error){alert(error.message||'Не удалось расшифровать фото.');save.disabled=false;save.textContent='Расшифровать фото'}
  });
  const camera=document.getElementById('aiNotesCamera'),gallery=document.getElementById('aiNotesGallery'),preview=document.getElementById('aiNotesPreview');
  const showFile=()=>{const file=(camera.files&&camera.files[0])||(gallery.files&&gallery.files[0]);preview.textContent=file?'Выбрано: '+file.name:'Фото пока не выбрано.'};
  camera.addEventListener('change',showFile);gallery.addEventListener('change',showFile);
- document.getElementById('modalSave').textContent='Создать конспект';
+ document.getElementById('modalSave').textContent='Расшифровать фото';
 }
 function aiOpenTool(type){
  const isHand=type==='handwriting';
