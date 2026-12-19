@@ -504,12 +504,12 @@ async function aiSend(event){
  aiAddBubble('user',text||'Посмотри, пожалуйста, это задание на фото.',imageData);
  input.value='';aiRemoveImage();
  const userContent=[];
- if(text||!imageData)userContent.push({type:'text',text:text||'Реши задание на фотографии. Объясни ход решения.'});
+ if(text||!imageData.length)userContent.push({type:'text',text:text||'Реши задание на фотографии. Объясни ход решения.'});
  imageData.forEach(src=>userContent.push({type:'image_url',image_url:{url:src}}));
  aiMessages.push({role:'user',content:imageData.length?userContent:(text)});
  aiBusy=true;
  const send=input.form?.querySelector('.ai-send');if(send)send.disabled=true;
- const attach=input.form?.querySelector('.ai-attach');if(attach)attach.disabled=true;
+ const attach=input.form?.querySelector('.ai-attach'),camera=input.form?.querySelector('.ai-camera');if(attach)attach.disabled=true;if(camera)camera.disabled=true;
  const pending=aiAddBubble('assistant','Думаю…');
  try{
   const response=await fetch('https://moi-pary-ai.vladonik222.workers.dev',{
@@ -523,7 +523,7 @@ async function aiSend(event){
   pending.textContent='Не удалось получить ответ: '+(error.message||'ошибка соединения')+'. Попробуй ещё раз.';
   aiMessages.pop();
  }finally{
-  aiBusy=false;if(send)send.disabled=false;if(attach)attach.disabled=false;area.scrollTop=area.scrollHeight;input.focus();
+  aiBusy=false;if(send)send.disabled=false;if(attach)attach.disabled=false;if(camera)camera.disabled=false;area.scrollTop=area.scrollHeight;input.focus();
  }
 }
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
