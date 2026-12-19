@@ -278,6 +278,23 @@ nav.neon-round-nav button:active{transform:scale(.96)}
 .ai-message-actions .ai-save{width:100%;padding:11px 13px;font-size:13px;background:linear-gradient(135deg,#bd8aff,#8842eb 55%,#672bc8);border:1px solid #d8b7ff;box-shadow:0 5px 18px #8c42e744;color:#fff}
 .ai-message-actions button:disabled{opacity:.5;cursor:wait}
 .ai-action-status{width:100%;font-size:11px;color:#c8a9ed;min-height:14px}
+
+/* GAME ZONE */
+#games .game-hero{padding:21px;border-radius:25px;background:radial-gradient(circle at 90% 10%,#a55bff44,transparent 35%),linear-gradient(135deg,#351653,#171020 75%);border:1px solid #9860c7;box-shadow:0 12px 34px #8d43df24}
+.game-balance{font-size:30px;font-weight:900;color:#e3c4ff;text-shadow:0 0 20px #b36cff88}
+.game-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:13px 0}
+.game-card{min-height:112px;text-align:left;padding:15px;border-radius:19px;border:1px solid #61417d;background:linear-gradient(145deg,#281a38,#171020);color:#fff;box-shadow:0 8px 22px #0004}
+.game-card b{display:block;font-size:15px;margin-top:8px}.game-card span{font-size:26px}
+.game-card.active{border-color:#d0a6ff;box-shadow:0 0 0 2px #a56bff25,0 0 22px #a56bff44}
+.game-stage{padding:17px;border-radius:20px;background:linear-gradient(145deg,#21152f,#120d1b);border:1px solid #593c70;margin-top:12px}
+.game-stage h3{margin:0 0 8px;font-size:19px}.game-display{font-size:36px;font-weight:900;text-align:center;letter-spacing:5px;padding:17px 5px;color:#f1ddff;text-shadow:0 0 20px #b36cff88}
+.game-controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.game-controls .btn{min-width:110px}
+.game-result{text-align:center;min-height:24px;color:#d9b8ff;font-weight:700;margin:9px 0}
+.game-history{max-height:230px;overflow:auto}.game-history-row{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #ffffff14;font-size:12px}.game-positive{color:#69e0a9}.game-negative{color:#ff829b}
+.game-nav-icon{font-size:20px!important}
+nav.neon-round-nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+nav.neon-round-nav button span{width:42px;height:42px}
+@media(max-width:390px){nav.neon-round-nav{left:5px;right:5px;padding-left:2px;padding-right:2px}nav.neon-round-nav button{font-size:8px}nav.neon-round-nav button span{width:36px;height:36px}nav.neon-round-nav button span svg{width:18px;height:18px}}
 </style>
 <script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
@@ -339,6 +356,19 @@ nav.neon-round-nav button:active{transform:scale(.96)}
  </div>
  <div class="panel" style="margin-top:14px"><div class="row"><b>✦ Дополнительные ИИ-инструменты</b><span class="pill">НОВОЕ</span></div><div class="tiny" style="margin:6px 0 12px">Отдельные инструменты для фотографий и рукописных материалов.</div><div class="tiles"><button class="tile" type="button" onclick="aiOpenTool('handwriting')"><span class="ico">✍️</span><strong>Проверка почерка</strong><small>Распознать и проверить решение</small></button><button class="tile" type="button" onclick="aiOpenTool('formula')"><span class="ico">∑</span><strong>Определитель формул</strong><small>Объяснить формулу и обозначения</small></button><button class="tile ai-notes-tile" type="button" onclick="aiOpenNotesTool()"><span class="ico">📒</span><strong>Конспект из фото</strong><small>Превратить страницу в аккуратные заметки</small></button></div></div><div class="ai-suggestions"><div class="actions"><button type="button" class="btn secondary small" onclick="aiClearChat()">Очистить чат</button></div><div class="tiny">ЧЕМ Я СМОГУ ПОМОЧЬ</div><div class="ai-chips"><button type="button" onclick="aiPrompt('Объясни тему простыми словами')">Объяснить тему</button><button type="button" onclick="aiPrompt('Помоги решить задачу пошагово')">Решить задачу</button><button type="button" onclick="aiPrompt('Сделай краткий конспект по теме')">Краткий конспект</button></div></div>
 </section>
+
+<section id="games" class="page">
+ <div class="section-head"><h2>🎮 GAME ZONE</h2><span class="pill">ARCADE</span></div>
+ <div class="game-hero"><div class="tiny">ТВОЙ ИГРОВОЙ БАЛАНС</div><div class="game-balance"><span id="gameBalance">1 000</span> 🪙</div><div class="tiny">Только виртуальные монеты · без покупок и вывода денег</div><div class="actions" style="margin-top:13px"><button class="btn" onclick="gameDailyBonus()">🎁 Ежедневный бонус</button></div><div id="gameBonusStatus" class="notice" aria-live="polite"></div></div>
+ <div class="game-grid">
+  <button class="game-card active" data-game="slots" onclick="gameChoose('slots')"><span>🎰</span><b>Слоты</b><small class="tiny">Поймай комбинацию</small></button>
+  <button class="game-card" data-game="roulette" onclick="gameChoose('roulette')"><span>🎡</span><b>Рулетка</b><small class="tiny">Красное или чёрное</small></button>
+  <button class="game-card" data-game="blackjack" onclick="gameChoose('blackjack')"><span>🃏</span><b>Блэкджек</b><small class="tiny">Набери 21</small></button>
+  <button class="game-card" data-game="crash" onclick="gameChoose('crash')"><span>🚀</span><b>Краш</b><small class="tiny">Успей забрать множитель</small></button>
+ </div>
+ <div class="game-stage" id="gameStage"></div>
+ <div class="panel"><div class="row"><b>📜 История игр</b><button class="btn secondary small" onclick="gameClearHistory()">Очистить</button></div><div id="gameHistory" class="game-history"></div></div>
+</section>
 </main>
 <nav class="neon-round-nav">
 <button class="active" data-page="home" onclick="showPage('home')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.8l8.5 6.7v9a1.5 1.5 0 0 1-1.5 1.5h-5v-6h-4v6h-5A1.5 1.5 0 0 1 3.5 19.5z"/></svg></span>Главная</button>
@@ -346,6 +376,8 @@ nav.neon-round-nav button:active{transform:scale(.96)}
 <button data-page="grades" onclick="showPage('grades')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.5 6.3-.9z"/></svg></span>Оценки</button>
 <button data-page="calendar" onclick="showPage('calendar')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17l4 4.5-2.5 2.5-1.5-1.5"/></svg></span>Календарь</button>
 <button data-page="ai" onclick="showPage('ai')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a3 3 0 0 0-3 3v.5a5.5 5.5 0 0 0-3.5 5.1v2.1a5.5 5.5 0 0 0 5.5 5.5h2a5.5 5.5 0 0 0 5.5-5.5v-2.1A5.5 5.5 0 0 0 15 6.7v-.5a3 3 0 0 0-3-3Z"/><path d="M9 10h.01M15 10h.01M9.5 14c1.5 1.3 3.5 1.3 5 0M12 1v2M4 8l2 1M20 8l-2 1"/></svg></span>ИИ</button>
+
+<button data-page="games" onclick="showPage('games')"><span class="game-nav-icon">🎮</span>Игры</button>
 </nav>
 <div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()"><div class="modal"><div id="modalContent"></div></div></div>
 <script>
@@ -363,7 +395,34 @@ function subjects(){return [...new Set([...data.lessons.map(x=>x.subject),...dat
 function avg(list){let w=list.reduce((s,x)=>s+(Number(x.value)*Number(x.weight||1)),0),d=list.reduce((s,x)=>s+Number(x.weight||1),0);return d?w/d:null}
 function subjectAvg(s){return avg(data.grades.filter(x=>x.subject===s))}
 function allAvg(){return avg(data.grades)}
-function showPage(p){if(p==='more'){showMore();return}document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));render()}
+
+/* GAME ZONE logic — virtual arcade coins only */
+const GAME_KEY='moiParyGameZone';
+let gameState=gameLoad(),gameCurrent='slots',bjRound=null,crashRound=null,crashTimer=null;
+function gameLoad(){try{const x=JSON.parse(localStorage.getItem(GAME_KEY)||'null');return x&&Number.isFinite(x.balance)?{balance:Math.max(0,x.balance),bonusDate:x.bonusDate||'',history:Array.isArray(x.history)?x.history:[]}: {balance:1000,bonusDate:'',history:[]}}catch(e){return {balance:1000,bonusDate:'',history:[]}}}
+function gameSave(){try{localStorage.setItem(GAME_KEY,JSON.stringify(gameState))}catch(e){}gameUpdate()}
+function gameUpdate(){const b=document.getElementById('gameBalance');if(b)b.textContent=Math.floor(gameState.balance).toLocaleString('ru-RU');const h=document.getElementById('gameHistory');if(h)h.innerHTML=gameState.history.length?gameState.history.slice(0,25).map(x=>'<div class="game-history-row"><span>'+esc(x.label)+' · '+esc(x.date)+'</span><b class="'+(x.delta>=0?'game-positive':'game-negative')+'">'+(x.delta>0?'+':'')+x.delta+' 🪙</b></div>').join(''):'<div class="empty">Пока нет сыгранных раундов</div>'}
+function gameLog(label,delta){gameState.history.unshift({label,delta,date:new Date().toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})});gameState.history=gameState.history.slice(0,50);gameSave()}
+function gameDailyBonus(){const today=new Date().toLocaleDateString('en-CA');const el=document.getElementById('gameBonusStatus');if(gameState.bonusDate===today){if(el)el.textContent='Бонус уже получен. Загляни завтра!';return}gameState.bonusDate=today;gameState.balance+=100;gameLog('Ежедневный бонус',100);if(el)el.textContent='🎉 +100 монет зачислено!'}
+function gameChoose(name){if(crashTimer){clearInterval(crashTimer);crashTimer=null;crashRound=null}gameCurrent=name;document.querySelectorAll('.game-card').forEach(x=>x.classList.toggle('active',x.dataset.game===name));gameRender()}
+function gameRender(){gameUpdate();const s=document.getElementById('gameStage');if(!s)return;const views={
+ slots:'<h3>🎰 Слоты</h3><div class="tiny">Стоимость вращения — 10 🪙. Три одинаковых символа дают x5, три семёрки — x20.</div><div class="game-display" id="slotDisplay">🍒　⭐　💎</div><div class="game-result" id="slotResult">Готов испытать удачу?</div><div class="game-controls"><button class="btn" onclick="gameSpin()">Крутить · 10 🪙</button></div>',
+ roulette:'<h3>🎡 Рулетка</h3><div class="tiny">Ставка 10 🪙 на цвет. Угадал — получаешь 20 🪙 обратно.</div><div class="game-display" id="rouletteDisplay">🎡</div><div class="game-result" id="rouletteResult">Выбери цвет и запусти колесо</div><div class="game-controls"><button class="btn" onclick="gameRoulette(\'red\')">🔴 Красное</button><button class="btn secondary" onclick="gameRoulette(\'black\')">⚫ Чёрное</button></div>',
+ blackjack:'<h3>🃏 Блэкджек</h3><div class="tiny">Раунд стоит 20 🪙. Набери ближе к 21, чем дилер, но не перебери.</div><div class="game-display" id="bjDisplay">🂠　🂠</div><div class="game-result" id="bjResult">Начни новую раздачу</div><div class="game-controls" id="bjControls"><button class="btn" onclick="bjStart()">Раздать · 20 🪙</button></div>',
+ crash:'<h3>🚀 Краш</h3><div class="tiny">Раунд стоит 10 🪙. Множитель растёт — нажми «Забрать» до краша.</div><div class="game-display" id="crashDisplay">1.00×</div><div class="game-result" id="crashResult">Рискни, но вовремя остановись</div><div class="game-controls" id="crashControls"><button class="btn" onclick="crashStart()">Старт · 10 🪙</button></div>'};s.innerHTML=views[gameCurrent]||views.slots;gameUpdate()}
+function gameSpin(){if(gameState.balance<10)return alert('Не хватает монет. Получи ежедневный бонус.');gameState.balance-=10;const icons=['🍒','🍋','⭐','💎','🔔','7️⃣'];const a=Array.from({length:3},()=>icons[Math.floor(Math.random()*icons.length)]);let win=0;if(a.every(x=>x==='7️⃣'))win=200;else if(a.every(x=>x===a[0]))win=50;else if(a[0]===a[1]||a[1]===a[2]||a[0]===a[2])win=20;gameState.balance+=win;document.getElementById('slotDisplay').textContent=a.join('　');document.getElementById('slotResult').textContent=win?'🎉 Выигрыш '+win+' монет!':'Не повезло в этот раз';gameLog('Слоты',win-10)}
+function gameRoulette(color){if(gameState.balance<10)return alert('Не хватает монет. Получи ежедневный бонус.');gameState.balance-=10;const result=Math.random()<.48?'red':'black',win=result===color?20:0;gameState.balance+=win;document.getElementById('rouletteDisplay').textContent=result==='red'?'🔴':'⚫';document.getElementById('rouletteResult').textContent=win?'🎉 Цвет совпал! +10 чистыми':'Не угадал цвет';gameLog('Рулетка · '+(color==='red'?'красное':'чёрное'),win-10)}
+function bjCard(){return Math.floor(Math.random()*10)+2}function bjTotal(cards){return cards.reduce((a,b)=>a+b,0)}
+function bjStart(){if(gameState.balance<20)return alert('Не хватает монет. Получи ежедневный бонус.');gameState.balance-=20;bjRound={player:[bjCard(),bjCard()],dealer:[bjCard(),bjCard()],done:false};bjRender()}
+function bjRender(){const p=document.getElementById('bjDisplay'),r=document.getElementById('bjResult'),c=document.getElementById('bjControls');if(!p||!r||!c||!bjRound)return;const total=bjTotal(bjRound.player);p.textContent='Ты: '+bjRound.player.join(' + ')+' = '+total+(bjRound.done?'　|　Дилер: '+bjRound.dealer.join(' + ')+' = '+bjTotal(bjRound.dealer):'　|　Дилер: '+bjRound.dealer[0]+' + 🂠');if(!bjRound.done){r.textContent='Твой ход';c.innerHTML='<button class="btn" onclick="bjHit()">Ещё карту</button><button class="btn secondary" onclick="bjStand()">Хватит</button>';if(total>21)bjFinish()}else c.innerHTML='<button class="btn" onclick="bjStart()">Ещё раз · 20 🪙</button>';gameUpdate()}
+function bjHit(){if(!bjRound||bjRound.done)return;bjRound.player.push(bjCard());bjRender()}
+function bjStand(){if(!bjRound||bjRound.done)return;while(bjTotal(bjRound.dealer)<17)bjRound.dealer.push(bjCard());bjFinish()}
+function bjFinish(){if(!bjRound||bjRound.done)return;bjRound.done=true;const p=bjTotal(bjRound.player),d=bjTotal(bjRound.dealer);let payout=0,label='Проигрыш';if(p<=21&&(d>21||p>d)){payout=40;label='Победа в блэкджеке'}else if(p<=21&&p===d){payout=20;label='Ничья в блэкджеке'}gameState.balance+=payout;gameLog(label,payout-20);const r=document.getElementById('bjResult');if(r)r.textContent=payout===40?'🏆 Победа! +20 чистыми':payout===20?'🤝 Ничья — ставка возвращена':'💥 Дилер победил';const c=document.getElementById('bjControls');if(c)c.innerHTML='<button class="btn" onclick="bjStart()">Ещё раз · 20 🪙</button>';const el=document.getElementById('bjDisplay');if(el)el.textContent='Ты: '+bjRound.player.join(' + ')+' = '+p+'　|　Дилер: '+bjRound.dealer.join(' + ')+' = '+d;gameUpdate()}
+function crashStart(){if(crashTimer)return;if(gameState.balance<10)return alert('Не хватает монет. Получи ежедневный бонус.');gameState.balance-=10;crashRound={mult:1,limit:1.15+Math.random()*4.5};const d=document.getElementById('crashDisplay'),r=document.getElementById('crashResult'),c=document.getElementById('crashControls');if(r)r.textContent='Множитель растёт! Забирай вовремя';if(c)c.innerHTML='<button class="btn" onclick="crashCashout()">Забрать выигрыш</button>';gameUpdate();crashTimer=setInterval(()=>{if(!crashRound)return;crashRound.mult+=.04+crashRound.mult*.018;if(d)d.textContent=crashRound.mult.toFixed(2)+'×';if(crashRound.mult>=crashRound.limit){clearInterval(crashTimer);crashTimer=null;crashRound=null;if(d)d.textContent='💥 КРАШ';if(r)r.textContent='Не успел забрать — ставка потеряна';if(c)c.innerHTML='<button class="btn" onclick="crashStart()">Ещё раунд · 10 🪙</button>';gameLog('Краш · проигрыш',-10)}},120)}
+function crashCashout(){if(!crashRound||!crashTimer)return;clearInterval(crashTimer);crashTimer=null;const payout=Math.floor(10*crashRound.mult),mult=crashRound.mult;crashRound=null;gameState.balance+=payout;const d=document.getElementById('crashDisplay'),r=document.getElementById('crashResult'),c=document.getElementById('crashControls');if(d)d.textContent=mult.toFixed(2)+'×';if(r)r.textContent='🎉 Забрал '+payout+' монет!';if(c)c.innerHTML='<button class="btn" onclick="crashStart()">Ещё раунд · 10 🪙</button>';gameLog('Краш · '+mult.toFixed(2)+'×',payout-10)}
+function gameClearHistory(){if(!confirm('Очистить историю игровых результатов?'))return;gameState.history=[];gameSave()}
+
+function showPage(p){if(p==='more'){showMore();return}document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));render();if(p==='games')gameRender()}
 function showMore(){let choice=prompt('Открыть: 1 — домашние задания, 2 — заметки, 3 — настройки');if(choice==='1')showPage('homework');else if(choice==='2')showPage('notes');else if(choice==='3')openSettings()}
 function dayButtons(id){document.getElementById(id).innerHTML=DAYS.map((d,i)=>`<button class="day ${selectedDay===i?'active':''}" onclick="selectedDay=${i};render()"><b>${d}</b>${i===selectedDay?'Выбран':''}</button>`).join('')}
 function lessonRows(list,editable=false){if(!list.length)return '<div class="empty">На этот день пары не добавлены</div>';return list.map((x)=>`<div class="lesson" ${editable?`onclick="editLesson('${x.id}')"`:''}><div class="num">${x.number||'•'}</div><div class="lesson-main"><div class="lesson-name">${esc(x.subject)}</div><div class="lesson-time">${esc(x.time||'Время не указано')}</div></div><div class="room">${editable?`<button class="btn danger small" onclick="event.stopPropagation();removeItem('lessons','${x.id}')">×</button>`:esc(x.room||'')}</div></div>`).join('')}
