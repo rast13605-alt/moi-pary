@@ -18,7 +18,7 @@ header{padding:22px 18px 12px;display:flex;justify-content:space-between;align-i
 .lesson{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.lesson:last-child{border:0}.num{color:#a879ff;font-weight:800;width:18px}.lesson-main{flex:1;min-width:0}.lesson-name{font-weight:650}.lesson-time{font-size:12px;color:var(--muted)}.room{font-size:12px;color:var(--muted)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{background:var(--panel);border:1px solid var(--line);border-radius:19px;padding:15px;min-height:84px;text-align:left}.tile .ico{font-size:21px;color:#a878ff}.tile strong{display:block;margin-top:5px}.tile small{color:var(--muted)}
 .avg-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.avg{background:#202033;border-radius:15px;padding:12px}.avg strong{font-size:22px;display:block}.avg .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
-nav{position:fixed;bottom:0;left:0;right:0;background:#11111bee;border-top:1px solid #29293a;backdrop-filter:blur(16px);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:5}nav button{background:none;color:#85849a;font-size:11px;padding:5px 0}nav button span{display:block;font-size:21px;margin-bottom:2px}nav button.active{color:#a879ff}
+nav{position:fixed;bottom:0;left:0;right:0;background:#11111bee;border-top:1px solid #29293a;backdrop-filter:blur(16px);display:grid;grid-template-columns:repeat(6,1fr);padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:5}nav button{background:none;color:#85849a;font-size:11px;padding:5px 0}nav button span{display:block;font-size:21px;margin-bottom:2px}nav button.active{color:#a879ff}
 .page{display:none}.page.active{display:block}.btn{background:linear-gradient(135deg,#8c50ff,#632bd7);border-radius:13px;padding:10px 14px;font-weight:650}.btn.secondary{background:#29283b;color:#e6e2f4}.btn.danger{background:#49212d;color:#ff9aaa}.btn.small{padding:7px 10px;font-size:12px}.actions{display:flex;gap:7px;flex-wrap:wrap}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.field{margin:10px 0}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}.field input,.field select,.field textarea{width:100%;background:#10101a;color:var(--text);border:1px solid #343449;border-radius:12px;padding:11px;outline:none}.field textarea{min-height:90px;resize:vertical}.field input:focus,.field select:focus,.field textarea:focus{border-color:#8b4dff}
 .item{padding:13px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.grade{font-size:21px;font-weight:800;color:#c4a4ff}.pill{font-size:11px;background:#30234a;color:#cdb6ff;padding:4px 8px;border-radius:20px}.empty{text-align:center;padding:25px 10px;color:var(--muted)}
 .modal-bg{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;z-index:10}.modal-bg.show{display:flex}.modal{background:#171724;border:1px solid #343449;border-radius:24px 24px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));width:100%;max-height:88vh;overflow:auto}.modal h3{margin:0 0 14px}.modal-actions{display:flex;gap:8px;margin-top:15px}.modal-actions button{flex:1}
@@ -186,7 +186,7 @@ nav button.active span{filter:drop-shadow(0 0 7px #b77aff)}
 /* Bottom navigation concept 2: circular neon icon buttons */
 nav.neon-round-nav{
  position:fixed;left:12px;right:12px;bottom:calc(7px + env(safe-area-inset-bottom));
- display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;
+ display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;
  gap:3px;padding:10px 7px 8px;
  border:1px solid #7046a0;border-radius:27px;
  background:linear-gradient(145deg,rgba(30,20,47,.97),rgba(12,9,21,.97));
@@ -280,6 +280,16 @@ nav.neon-round-nav button:active{transform:scale(.96)}
 .ai-action-status{width:100%;font-size:11px;color:#c8a9ed;min-height:14px}
 
 
+
+.pet-shell{padding:20px;border:1px solid #7952a0;border-radius:25px;background:radial-gradient(circle at 50% 30%,#633b8c,#29183d 55%,#171020);text-align:center;box-shadow:0 12px 34px #0006}
+.pet-scene{height:205px;display:grid;place-items:center;position:relative}.pet-scene:before{content:"";position:absolute;width:175px;height:175px;border-radius:50%;background:#c18aff18;box-shadow:0 0 55px #b477ff35}
+.pet-character{position:relative;font-size:112px;line-height:1;filter:drop-shadow(0 12px 13px #090510aa);animation:petBob 2.8s ease-in-out infinite}.pet-character.sleeping{animation:petSleep 3s ease-in-out infinite}
+@keyframes petBob{0%,100%{transform:translateY(2px) rotate(-2deg)}50%{transform:translateY(-9px) rotate(2deg)}}@keyframes petSleep{0%,100%{transform:translateY(7px) scale(.97)}50%{transform:translateY(4px) scale(1)}}
+.pet-level{display:inline-block;padding:6px 11px;border:1px solid #d0a6ff66;border-radius:999px;background:#ffffff12;color:#ead8ff;font-size:11px;font-weight:800}.pet-name{font-size:23px;font-weight:850;margin:10px 0 2px}.pet-mood{font-size:12px;color:#d4c0e8;min-height:20px}
+.pet-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:15px}.pet-stat{padding:10px 8px;border:1px solid #59406e;border-radius:14px;background:#120d1caa}.pet-stat-top{display:flex;justify-content:space-between;gap:4px;font-size:11px;color:#d8c8e8}.pet-track{height:7px;margin-top:8px;border-radius:99px;background:#ffffff18;overflow:hidden}.pet-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#9b5bff,#d3a9ff);transition:width .25s}
+.pet-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}.pet-actions button{min-height:47px}.pet-xp{height:6px;border-radius:99px;background:#ffffff18;overflow:hidden;margin:8px 0 3px}.pet-xp>div{height:100%;background:linear-gradient(90deg,#8b4dff,#e1baff);border-radius:99px}
+@media(max-width:390px){.pet-scene{height:180px}.pet-character{font-size:98px}.pet-stat{padding:8px 6px}.pet-stat-top{font-size:10px}}@media(prefers-reduced-motion:reduce){.pet-character{animation:none}}
+
 </style>
 <script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
@@ -324,6 +334,24 @@ nav.neon-round-nav button:active{transform:scale(.96)}
  <div class="section-head"><h2>Заметки</h2><button class="btn" onclick="editNote()">＋ Заметка</button></div>
  <div class="panel" id="notesList"></div>
 </section>
+
+<section id="pet" class="page">
+ <div class="section-head"><h2>Мой питомец</h2><span class="pill">ЖИВОЙ ДРУГ</span></div>
+ <div class="pet-shell">
+  <div class="pet-level" id="petLevel">УРОВЕНЬ 1 · МАЛЫШ</div>
+  <div class="pet-scene"><div class="pet-character" id="petCharacter" aria-label="Твой питомец">🐱</div></div>
+  <div class="pet-name" id="petName">Пиксель</div><div class="pet-mood" id="petMood">Рад тебя видеть!</div>
+  <div class="pet-xp"><div id="petXpFill"></div></div><div class="tiny" id="petXpText">0 / 100 опыта до следующего уровня</div>
+ </div>
+ <div class="pet-stats">
+  <div class="pet-stat"><div class="pet-stat-top"><span>🍗 Сытость</span><b id="petHungerText">82%</b></div><div class="pet-track"><div class="pet-fill" id="petHungerFill"></div></div></div>
+  <div class="pet-stat"><div class="pet-stat-top"><span>⚡ Энергия</span><b id="petEnergyText">78%</b></div><div class="pet-track"><div class="pet-fill" id="petEnergyFill"></div></div></div>
+  <div class="pet-stat"><div class="pet-stat-top"><span>💜 Настроение</span><b id="petHappyText">86%</b></div><div class="pet-track"><div class="pet-fill" id="petHappyFill"></div></div></div>
+ </div>
+ <div class="pet-actions"><button class="btn" onclick="petAction('feed')">🍗 Покормить</button><button class="btn secondary" onclick="petAction('play')">🎾 Поиграть</button><button class="btn secondary" onclick="petAction('pet')">❤️ Погладить</button><button class="btn secondary" onclick="petAction('sleep')">💤 Сон / бодрствовать</button></div>
+ <p class="notice" style="text-align:center">Питомец живёт на этом устройстве. Со временем он устаёт и проголодается — не забывай навещать его.</p>
+</section>
+
 <section id="ai" class="page">
  <div class="ai-heading"><div><div class="ai-kicker">ТВОЙ УЧЕБНЫЙ ПОМОЩНИК</div><h2>ИИ-помощник</h2><div class="tiny">Объясняет, помогает разобраться и учиться</div></div><div class="ai-heading-actions"><button class="ai-history-btn" type="button" onclick="aiOpenHistory()" aria-label="История переписок" title="История переписок"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3.5 2"></path></svg></button><div class="ai-orb">✦</div></div></div>
  <div class="ai-chat panel">
@@ -349,6 +377,7 @@ nav.neon-round-nav button:active{transform:scale(.96)}
 <button data-page="schedule" onclick="showPage('schedule')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17M8 13h2m4 0h2M8 17h2m4 0h2"/></svg></span>Расписание</button>
 <button data-page="grades" onclick="showPage('grades')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.5 6.3-.9z"/></svg></span>Оценки</button>
 <button data-page="calendar" onclick="showPage('calendar')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17l4 4.5-2.5 2.5-1.5-1.5"/></svg></span>Календарь</button>
+<button data-page="pet" onclick="showPage('pet')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10c0-3.8 2.7-6.5 7-6.5s7 2.7 7 6.5v6.2a3.3 3.3 0 0 1-3.3 3.3H8.3A3.3 3.3 0 0 1 5 16.2z"/><path d="M8.5 11h.01M15.5 11h.01M9 15c1.8 1.5 4.2 1.5 6 0"/></svg></span>Питомец</button>
 <button data-page="ai" onclick="showPage('ai')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a3 3 0 0 0-3 3v.5a5.5 5.5 0 0 0-3.5 5.1v2.1a5.5 5.5 0 0 0 5.5 5.5h2a5.5 5.5 0 0 0 5.5-5.5v-2.1A5.5 5.5 0 0 0 15 6.7v-.5a3 3 0 0 0-3-3Z"/><path d="M9 10h.01M15 10h.01M9.5 14c1.5 1.3 3.5 1.3 5 0M12 1v2M4 8l2 1M20 8l-2 1"/></svg></span>ИИ</button>
 
 
@@ -382,7 +411,16 @@ function renderGrades(){document.getElementById('overall').textContent=fmt(allAv
 function renderHomework(){document.getElementById('homeworkList').innerHTML=data.homework.slice().sort((a,b)=>(a.due||'').localeCompare(b.due||'')).map(x=>`<div class="item"><div class="row"><b style="${x.done?'text-decoration:line-through;color:#888':''}">${esc(x.subject)}</b><span class="pill">${x.done?'Сделано':'Не сделано'}</span></div><div style="margin:5px 0">${esc(x.text)}</div><div class="tiny">Срок: ${esc(x.due||'не указан')}</div><div class="photo-grid" id="photos-${x.id}"></div><div class="photo-actions"><label class="btn secondary small">＋ Из галереи<input type="file" accept="image/*" multiple onchange="saveHomeworkPhotos('${x.id}',this)"></label><label class="btn secondary small">📷 Камера<input type="file" accept="image/*" capture="environment" onchange="saveHomeworkPhotos('${x.id}',this)"></label></div><div class="homework-files" id="files-${x.id}"></div><div class="photo-actions"><label class="btn secondary small">＋ Прикрепить файл<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.rtf,.zip,.jpg,.jpeg,.png" multiple onchange="saveHomeworkFiles('${x.id}',this)"></label></div><div class="actions" style="margin-top:9px"><button class="btn secondary small" onclick="toggleHomework('${x.id}')">${x.done?'Вернуть':'Отметить сделанным'}</button><button class="btn secondary small" onclick="editHomework('${x.id}')">Изменить</button><button class="btn danger small" onclick="removeItem('homework','${x.id}')">Удалить</button></div></div>`).join('')||'<div class="empty">Домашних заданий пока нет</div>';refreshHomeworkPhotos();refreshHomeworkFiles()}
 function renderEvents(){document.getElementById('eventList').innerHTML=data.events.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(x=>`<div class="item row"><div><b>${esc(x.title)}</b><div class="tiny">${esc(x.date||'')} · ${esc(x.subject||'')}</div>${x.description?`<div class="tiny">${esc(x.description)}</div>`:''}</div><div class="actions"><button class="btn secondary small" onclick="editEvent('${x.id}')">Изм.</button><button class="btn danger small" onclick="removeItem('events','${x.id}')">×</button></div></div>`).join('')||'<div class="empty">Событий пока нет</div>'}
 function renderNotes(){document.getElementById('notesList').innerHTML=data.notes.map(x=>`<div class="item"><div class="row"><b>${esc(x.title)}</b><div class="actions"><button class="btn secondary small" onclick="editNote('${x.id}')">Изм.</button><button class="btn danger small" onclick="removeItem('notes','${x.id}')">×</button></div></div><div style="white-space:pre-wrap;margin-top:7px">${esc(x.text)}</div></div>`).join('')||'<div class="empty">Заметок пока нет</div>'}
-function render(){renderHome();renderSchedule();renderGrades();renderHomework();renderEvents();renderNotes();tickCountdown()}
+function render(){renderHome();renderSchedule();renderGrades();renderHomework();renderEvents();renderNotes();tickCountdown();petRender()}
+
+
+const PET_KEY='moiParyVirtualPet';
+function petLoad(){try{const p=JSON.parse(localStorage.getItem(PET_KEY)||'{}');return{name:typeof p.name==='string'?p.name:'Пиксель',hunger:Math.max(0,Math.min(100,Number(p.hunger??82))),energy:Math.max(0,Math.min(100,Number(p.energy??78))),happy:Math.max(0,Math.min(100,Number(p.happy??86))),xp:Math.max(0,Number(p.xp||0)),last:Math.max(0,Number(p.last||Date.now())),sleeping:!!p.sleeping}}catch(e){return{name:'Пиксель',hunger:82,energy:78,happy:86,xp:0,last:Date.now(),sleeping:false}}}
+let pet=petLoad();
+function petPersist(){try{localStorage.setItem(PET_KEY,JSON.stringify(pet))}catch(e){}}
+function petUpdateTime(){const now=Date.now(),elapsed=Math.max(0,Math.min(86400000,now-(pet.last||now))),hours=elapsed/3600000;if(pet.sleeping){pet.energy=Math.min(100,pet.energy+hours*18);pet.hunger=Math.max(0,pet.hunger-hours*2);pet.happy=Math.max(0,pet.happy-hours)}else{pet.hunger=Math.max(0,pet.hunger-hours*4);pet.energy=Math.max(0,pet.energy-hours*3);pet.happy=Math.max(0,pet.happy-hours*2)}pet.last=now;petPersist()}
+function petRender(){const el=id=>document.getElementById(id);if(!el('petCharacter'))return;petUpdateTime();const level=Math.floor(pet.xp/100)+1,xp=pet.xp%100,avg=(pet.hunger+pet.energy+pet.happy)/3,sleeping=pet.sleeping;const mood=sleeping?'Сладко спит…':pet.hunger<25?'Кажется, я проголодался…':pet.energy<20?'Очень хочу поспать…':pet.happy<25?'Мне немного грустно…':avg>75?'Ура! Мне так хорошо рядом с тобой!':'Я рад, что ты заглянул!';el('petCharacter').textContent=sleeping?'🐱':pet.hunger<20?'🙀':pet.happy<25?'😿':'🐱';el('petCharacter').classList.toggle('sleeping',sleeping);el('petMood').textContent=mood;el('petName').textContent=pet.name;el('petLevel').textContent='УРОВЕНЬ '+level+' · '+(level<3?'МАЛЫШ':level<6?'ДРУЖОК':level<10?'ЛЮБИМЕЦ':'ЛЕГЕНДА');el('petXpFill').style.width=xp+'%';el('petXpText').textContent=xp+' / 100 опыта до следующего уровня';[['Hunger',pet.hunger],['Energy',pet.energy],['Happy',pet.happy]].forEach(([key,val])=>{el('pet'+key+'Text').textContent=Math.round(val)+'%';el('pet'+key+'Fill').style.width=val+'%'})}
+function petAction(action){petUpdateTime();if(action==='feed'){pet.hunger=Math.min(100,pet.hunger+32);pet.happy=Math.min(100,pet.happy+5);pet.xp+=4;pet.sleeping=false}if(action==='play'){if(pet.energy<12){alert('Питомец слишком устал. Дай ему отдохнуть.');return}pet.happy=Math.min(100,pet.happy+24);pet.energy=Math.max(0,pet.energy-14);pet.hunger=Math.max(0,pet.hunger-5);pet.xp+=12;pet.sleeping=false}if(action==='pet'){pet.happy=Math.min(100,pet.happy+13);pet.xp+=5;pet.sleeping=false}if(action==='sleep'){pet.sleeping=!pet.sleeping}pet.last=Date.now();petPersist();petRender()}
 
 function tickCountdown(){
  const now=new Date(), day=(now.getDay()+6)%7, nowMin=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
