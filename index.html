@@ -470,7 +470,7 @@ async function aiChooseImage(event){
   const converted=await Promise.all(files.map(file=>new Promise((resolve,reject)=>{
    const reader=new FileReader();reader.onerror=()=>reject(new Error('Не удалось прочитать файл'));
    reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error('Не удалось открыть изображение'));
-    img.onload=()=>{const max=1600,scale=Math.min(1,max/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',0.82))};
+    img.onload=()=>{const max=2000,scale=Math.min(1,max/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',0.82))};
     img.src=reader.result};reader.readAsDataURL(file)})));
   aiSelectedImages.push(...converted);aiRenderImagePreview();
  }catch(error){alert(error.message||'Не удалось загрузить фото')}
@@ -596,7 +596,7 @@ function aiReadImageFile(file){
   if(file.size>15*1024*1024)return reject(new Error('Фото больше 15 МБ. Выбери снимок поменьше.'));
   const reader=new FileReader();reader.onerror=()=>reject(new Error('Не удалось прочитать фото.'));
   reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error('Не удалось открыть фото.'));
-   img.onload=()=>{const max=1600,scale=Math.min(1,max/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',.84))};
+   img.onload=()=>{const max=1600,scale=Math.min(1,max/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',.9))};
    img.src=reader.result;
   };reader.readAsDataURL(file);
  });
@@ -621,7 +621,7 @@ function aiOpenNotesTool(){
   const save=document.getElementById('modalSave');save.disabled=true;save.textContent='Создаю конспект…';
   try{
    const imageData=await aiReadImageFile(file);
-   const prompt='Преобразуй фотографию страницы тетради или учебника в качественный учебный конспект на русском языке. Сначала определи тему и дай короткий заголовок. Затем аккуратно перепиши весь важный читаемый материал, сохраняя исходный смысл. Структурируй ответ: заголовок, основные разделы, ключевые мысли списком, определения и термины отдельно, формулы отдельно (если есть), в конце краткий итог из 2–4 предложений. Исправляй только очевидные орфографические ошибки, но не меняй факты. Не добавляй сведения, которых нет на фото. Неразборчивые места отмечай как [неразборчиво], не угадывай. Если на фото несколько тем, раздели их на отдельные разделы. Не пиши вступление от себя.';
+   const prompt='Работай как специалист по чтению русской рукописи. На фото тетрадная запись курсивом. ВАЖНО: сначала внимательно прочитай изображение построчно, учитывай соединения букв, окончания слов, грамматику и смысл соседних предложений. Не воспринимай каждую плохо различимую букву как отдельное неразборчивое слово. Если слово частично видно, восстанови его по буквам и контексту, но не меняй смысл. Не придумывай целые предложения. Не смешивай текст с соседней страницей; учитывай только реально видимую часть. Сначала выведи раздел «Расшифровка текста» — максимально близкую к оригиналу запись абзацами, сохраняя факты и важные формулировки. Исправляй только явные описки. Ставь [неразборчиво] только там, где слово действительно невозможно прочитать; если сомневаешься в одном слове, предложи 1–2 варианта в скобках с пометкой «возможно». Затем создай раздел «Аккуратный конспект»: короткий заголовок, разделы по теме, основные мысли списком, определения и термины, формулы (если есть), краткий итог. Конспект должен опираться только на расшифрованный текст и не добавлять внешних фактов. Если край страницы обрезан или часть строки закрыта, прямо укажи это. Пиши по-русски, без вступления и без выдуманных деталей.';
    const result=await aiToolRequest(imageData,prompt);
    const safe=aiFormatText(result);
    const content=document.getElementById('modalContent');
