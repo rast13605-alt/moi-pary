@@ -638,13 +638,14 @@ async function aiParseSchedulePhoto(event){
  const status=document.getElementById('aiScheduleStatus');status.textContent='Обрабатываю фотографию…';
  try{
   const imageData=await aiReadImageFile(file);
-  const prompt='Распознай расписание занятий на фото. Верни ТОЛЬКО корректный JSON без Markdown и пояснений строго такого вида: {"lessons":[{"day":"Пн","number":1,"subject":"Название предмета"}]}. Допустимые значения day: "Пн","Вт","Ср","Чт","Пт". number — целое число от 1 до 7. Включай только явно читаемые предметы и номера пар. Не придумывай пропущенные данные. Если день или номер неясен, пропусти эту строку. Не включай аудитории и преподавателей. Если расписание не распознано, верни {"lessons":[]}.';
+  const selectedDayName=DAYS[selectedDay]||'Пн';
+  const prompt='Распознай расписание занятий на фото. Верни ТОЛЬКО корректный JSON без Markdown и пояснений строго такого вида: {"lessons":[{"day":"Пн","number":1,"subject":"Название предмета"}]}. Допустимые значения day: "Пн","Вт","Ср","Чт","Пт". number — одно целое число от 1 до 7. ВАЖНО: если на фото виден только фрагмент таблицы и день недели не указан, используй выбранный пользователем день "'+selectedDayName+'". Если в ячейке номера указано несколько пар через запятую (например "1,2" или "3,4"), создай отдельную запись для КАЖДОГО номера, повторив предмет. В названии предмета оставляй только предмет, не добавляй фамилию преподавателя, кабинет или аудиторию. Не путай номера пар с номерами кабинетов. Включай только явно читаемые предметы и номера пар. Не придумывай пропущенные данные. Если расписание не распознано, верни {"lessons":[]} .';
   const reply=await aiToolRequest(imageData,prompt);
-  const clean=reply.replace(/^```(?:json)?/i,'').replace(/```s*$/,'').trim();
+  const clean=reply.replace(/^```(?:json)?/i,'').replace(/```\s*$/,'').trim();
   const start=clean.indexOf('{'),end=clean.lastIndexOf('}');
   if(start<0||end<=start)throw new Error('ИИ вернул непонятный формат. Попробуй сфотографировать расписание ровнее и чётче.');
   const parsed=JSON.parse(clean.slice(start,end+1)),dayMap={'Пн':0,'Вт':1,'Ср':2,'Чт':3,'Пт':4,'Понедельник':0,'Вторник':1,'Среда':2,'Четверг':3,'Пятница':4};
-  aiScheduleDraft=(Array.isArray(parsed.lessons)?parsed.lessons:[]).map(x=>({day:dayMap[x.day],number:Number(x.number),subject:String(x.subject||'').trim()})).filter(x=>Number.isInteger(x.day)&&x.day>=0&&x.day<=4&&Number.isInteger(x.number)&&x.number>=1&&x.number<=7&&x.subject).slice(0,35);
+  aiScheduleDraft=(Array.isArray(parsed.lessons)?parsed.lessons:[]).map(x=>({day:dayMap[x.day]??selectedDay,number:Number(x.number),subject:String(x.subject||'').trim()})).filter(x=>Number.isInteger(x.day)&&x.day>=0&&x.day<=4&&Number.isInteger(x.number)&&x.number>=1&&x.number<=7&&x.subject).slice(0,35);
   if(!aiScheduleDraft.length)throw new Error('Не удалось распознать пары. Попробуй другое фото.');
   const rows=aiScheduleDraft.map((x,i)=>'<tr><td>'+DAYS[x.day]+'</td><td>'+x.number+'</td><td>'+esc(x.subject)+'</td></tr>').join('');
   modal('Проверь распознанное расписание','<p class="muted">ИИ распознал '+aiScheduleDraft.length+' пар. Проверь названия и дни перед добавлением.</p><div style="max-height:48vh;overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>День</th><th>№</th><th>Предмет</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="notice">При сохранении пары с совпадающими днём и номером будут заменены. Остальные данные приложения не затрагиваются.</p>',()=>aiScheduleApply());
