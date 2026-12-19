@@ -494,10 +494,10 @@ function aiFormatText(raw){
  html=html.replace(/^####\s+(.+)$/gm,'<h4>$1</h4>').replace(/^###\s+(.+)$/gm,'<h4>$1</h4>').replace(/^##\s+(.+)$/gm,'<h3>$1</h3>').replace(/^#\s+(.+)$/gm,'<h3>$1</h3>');
  html=html.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>');
  html=html.replace(/(?:<strong>)?Ответ:(?:<\/strong>)?\s*([\s\S]*)/i,'<div class="ai-answer"><div class="ai-answer-label">ОТВЕТ</div><div class="ai-answer-content">$1</div></div>');
- html=html.replace(/^\\s*[-*]\\s+(.+)$/gm,'• $1');
- const lines=html.split('\\n'),formatted=[];
- const splitCells=line=>line.trim().replace(/^\\|/,'').replace(/\\|$/,'').split('|').map(cell=>cell.trim());
- const isSeparator=line=>/^\\s*\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)+\\|?\\s*$/.test(line);
+ html=html.replace(/^\s*[-*]\s+(.+)$/gm,'• $1');
+ const lines=html.split('\n'),formatted=[];
+ const splitCells=line=>line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(cell=>cell.trim());
+ const isSeparator=line=>/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line);
  for(let i=0;i<lines.length;i++){
   if(lines[i].includes('|')&&i+1<lines.length&&isSeparator(lines[i+1])){
    const rows=[splitCells(lines[i])];i+=2;
