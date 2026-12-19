@@ -137,10 +137,55 @@ button:focus-visible{outline:2px solid #c69aff;outline-offset:3px}
  @keyframes pageIn{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 }
 
+
+/* Stronger visual redesign: neon dashboard */
+:root{--bg:#080610;--panel:#151020;--panel2:#20152f;--line:#3a2850;--purple:#b27aff;--purple2:#7837e8;--accent:#bd8aff}
+body{background:radial-gradient(ellipse 85% 32% at 50% 0%,#38145d 0%,#160d24 48%,#080610 100%);background-attachment:fixed}
+header{padding:calc(18px + env(safe-area-inset-top)) 18px 16px;display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,#10091bdc,#10091b55);border-bottom:1px solid #a56bff25}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-mark{width:46px;height:46px;display:grid;place-items:center;flex:none;border-radius:16px;font-size:25px;font-weight:900;color:#fff;background:linear-gradient(145deg,#d2a4ff,#7c39e8 70%);box-shadow:0 0 25px #9b54ff66,inset 0 1px 2px #fff9}
+.brand-copy h1{font-size:26px;line-height:1.08;letter-spacing:-1px}
+.brand-copy .sub{margin-top:5px}
+.brand-status{font-size:9px;letter-spacing:.11em;color:#d4b5ff;margin-left:5px;white-space:nowrap}
+.settings-btn{width:43px;height:43px;border-radius:15px;font-size:18px}
+.wrap{padding:0 15px}
+.hero{margin-top:16px;padding:22px 20px 19px;border-radius:27px;min-height:230px;border:1px solid #a96aff75;
+ background:radial-gradient(ellipse at 92% 10%,#c18aff55 0%,transparent 34%),radial-gradient(ellipse at 5% 100%,#6f2ecb66 0%,transparent 42%),linear-gradient(135deg,#35145a 0%,#241237 48%,#151020 100%);
+ box-shadow:0 16px 42px #6c2dbb38,inset 0 1px 0 #ffffff25;isolation:isolate}
+.hero:before{content:"";position:absolute;z-index:-1;width:180px;height:180px;right:-65px;top:50px;border:1px solid #d5b2ff25;border-radius:50%;box-shadow:0 0 0 18px #d5b2ff08,0 0 0 38px #d5b2ff06}
+.hero .date{display:inline-flex;align-items:center;padding:7px 11px;border:1px solid #d9baff55;border-radius:999px;background:#ffffff12;color:#f0dcff;font-size:12px;font-weight:700}
+.hero .next{margin-top:23px;font-size:10px;letter-spacing:.16em;color:#d7b8fa}
+.hero .subject{max-width:90%;font-size:26px;line-height:1.16;margin:7px 0;text-shadow:0 3px 24px #d5a8ff55}
+.hero .time{font-size:14px;color:#e0cbed}
+.hero>div:last-child{position:relative;margin-top:18px!important;padding-top:14px!important;border-top:1px solid #d8b5ff45!important}
+#countLabel{font-size:10px;letter-spacing:.13em;color:#e0c9ff!important}
+#countdown{font-size:29px!important;color:#e0c2ff!important;text-shadow:0 0 22px #c18aff99}
+#quickNoteText{min-height:76px}
+#home>.panel:first-of-type{background:linear-gradient(135deg,#1d172b,#120e1c);border-color:#5a3a76;box-shadow:0 10px 28px #0005,inset 3px 0 0 #a76aff}
+#home>.panel:first-of-type>b{font-size:16px;letter-spacing:-.2px}
+.section-head{margin:25px 3px 12px}
+.section-head h2{font-size:17px;font-weight:750}
+.days{gap:7px}
+.day{min-height:64px;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(155deg,#21172f,#14101e);border-color:#443057;border-radius:17px}
+.day.active{background:linear-gradient(145deg,#a866ff,#7132d7);border-color:#d0a6ff;box-shadow:0 7px 22px #8e45eb66}
+#homeLessons{background:linear-gradient(145deg,#1b1428,#120e1b);border-color:#4b355f}
+.tiles{gap:10px}
+.tile{min-height:106px;border-radius:21px;padding:15px;background:linear-gradient(145deg,#241733,#15101f);border:1px solid #563b70;box-shadow:0 9px 24px #0004,inset 0 1px 0 #ffffff10}
+.tile .ico{width:37px;height:37px;display:grid;place-items:center;border-radius:13px;background:#a56bff20;border:1px solid #b784ff40;color:#d3adff;font-size:20px}
+.tile strong{margin-top:9px;font-size:13px}
+.tile small{display:block;margin-top:3px}
+nav{background:#100b19f2;border-top:1px solid #67448a;box-shadow:0 -10px 30px #0007}
+nav button.active{color:#d0a7ff}
+nav button.active span{filter:drop-shadow(0 0 7px #b77aff)}
+.btn{background:linear-gradient(135deg,#c18aff,#8b45ed 55%,#6d31ce);box-shadow:0 6px 19px #8c42e744,inset 0 1px 0 #ffffff55}
+.btn.secondary{background:linear-gradient(145deg,#352443,#21182e);border-color:#65477d}
+.panel{border-color:#3e2d51}
+@media(max-width:390px){.brand-copy h1{font-size:24px}.hero{padding:19px 17px}.hero .subject{font-size:23px}.brand-status{font-size:8px}}
+
 </style>
 </head>
 <body>
-<header><div><h1>Мои пары</h1><div class="sub">З-48 · 1 курс</div></div><button class="btn secondary small" onclick="openSettings()">⚙</button></header>
+<header><div class="brand"><div class="brand-mark">М</div><div class="brand-copy"><h1>Мои пары</h1><div class="sub">З-48 · 1 курс <span class="brand-status">● МОЙ ДЕНЬ</span></div></div></div><button class="btn secondary small settings-btn" aria-label="Настройки" onclick="openSettings()">⚙</button></header>
 <main class="wrap">
 <section id="home" class="page active">
  <div class="hero"><div class="date" id="todayLabel">Сегодня</div><div class="next">БЛИЖАЙШАЯ ПАРА</div><div class="subject" id="nextSubject">Добавь предметы в расписание</div><div class="time" id="nextTime">Расписание можно редактировать</div><div style="margin-top:14px;padding-top:12px;border-top:1px solid #493078"><div class="tiny" id="countLabel" style="color:#cbb8f5">ДО БЛИЖАЙШЕГО ЗВОНКА</div><div id="countdown" style="font-size:25px;font-weight:800;letter-spacing:.5px;color:#c5a5ff">--:--:--</div></div></div>
