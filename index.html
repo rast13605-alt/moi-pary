@@ -226,6 +226,48 @@ nav.neon-round-nav button:active{transform:scale(.96)}
  nav.neon-round-nav button span svg{width:20px;height:20px}
 }
 
+
+/* Motion polish: subtle neon micro-interactions */
+@media(prefers-reduced-motion:no-preference){
+ html{scroll-behavior:smooth}
+ .page.active{animation:neonPageEnter .32s cubic-bezier(.2,.75,.25,1) both}
+ @keyframes neonPageEnter{
+  0%{opacity:0;transform:translateY(9px);filter:blur(2px)}
+  100%{opacity:1;transform:translateY(0);filter:blur(0)}
+ }
+ .panel,.tile,.hero,.avg,.day,.lesson,.item{
+  transition:transform .22s cubic-bezier(.2,.75,.25,1),border-color .22s ease,box-shadow .22s ease,background-color .22s ease;
+ }
+ .btn,button,nav.neon-round-nav button span{
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .16s ease,filter .18s ease,box-shadow .2s ease,background .2s ease,border-color .2s ease,color .2s ease;
+ }
+ .btn:active,.tile:active{transform:scale(.975);filter:brightness(1.16)}
+ nav.neon-round-nav button:active span{
+  transform:scale(.9);
+  box-shadow:0 0 0 5px #a35bff25,0 0 28px #a35bff9c;
+ }
+ .field input,.field select,.field textarea{
+  transition:border-color .2s ease,box-shadow .2s ease,background .2s ease;
+ }
+ .hero{animation:heroGlow 5s ease-in-out infinite alternate}
+ @keyframes heroGlow{
+  from{box-shadow:0 16px 42px #6c2dbb30,inset 0 1px 0 #ffffff25}
+  to{box-shadow:0 18px 48px #8d43df50,inset 0 1px 0 #ffffff35}
+ }
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .tile:hover,.panel:hover{transform:translateY(-2px);border-color:#9864ce;box-shadow:0 13px 30px #813fe52a}
+ .btn:hover{filter:brightness(1.12)}
+ nav.neon-round-nav button:not(.active):hover span{
+  border-color:#a77acb;color:#e5ccff;box-shadow:0 0 15px #a35bff38;
+ }
+}
+:focus-visible{outline:2px solid #c69aff!important;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
 </style>
 </head>
 <body>
