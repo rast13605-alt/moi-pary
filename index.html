@@ -538,13 +538,7 @@ function aiTransformLast(mode){
  const form=input?.form;
  if(form)aiSend({preventDefault:()=>{}});
 }
-function aiClearChat(){
- if(aiBusy){alert('Дождись, пока ИИ закончит ответ.');return;}
- aiStartNewChat();return;
- const area=document.getElementById('aiMessages');
- area.innerHTML='<div class="ai-welcome"><div class="ai-welcome-icon">✦</div><b>Привет! Я твой помощник</b><p>Могу объяснять сложные темы и помогать разбираться с заданиями.</p><span class="pill">ИИ подключён</span></div>';
- const input=document.getElementById('aiInput');if(input)input.value='';
-}
+function aiClearChat(){aiStartNewChat()}
 async function aiSend(event){
  event.preventDefault();
  const input=document.getElementById('aiInput'),text=(input?.value||'').trim(),area=document.getElementById('aiMessages');
