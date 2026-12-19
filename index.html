@@ -336,7 +336,7 @@ nav.neon-round-nav button:active{transform:scale(.96)}
    <button class="ai-send" type="submit" aria-label="Отправить сообщение">➤</button>
   </form>
  </div>
- <div class="panel" style="margin-top:14px"><div class="row"><b>✦ Дополнительные ИИ-инструменты</b><span class="pill">НОВОЕ</span></div><div class="tiny" style="margin:6px 0 12px">Отдельные инструменты для фотографий и рукописных материалов.</div><div class="tiles"><button class="tile" type="button" onclick="aiOpenTool('handwriting')"><span class="ico">✍️</span><strong>Проверка почерка</strong><small>Распознать и проверить решение</small></button><button class="tile" type="button" onclick="aiOpenTool('formula')"><span class="ico">∑</span><strong>Определитель формул</strong><small>Объяснить формулу и обозначения</small></button></div></div><div class="ai-suggestions"><div class="actions"><button type="button" class="btn secondary small" onclick="aiClearChat()">Очистить чат</button></div><div class="tiny">ЧЕМ Я СМОГУ ПОМОЧЬ</div><div class="ai-chips"><button type="button" onclick="aiPrompt('Объясни тему простыми словами')">Объяснить тему</button><button type="button" onclick="aiPrompt('Помоги решить задачу пошагово')">Решить задачу</button><button type="button" onclick="aiPrompt('Сделай краткий конспект по теме')">Краткий конспект</button></div></div>
+ <div class="panel" style="margin-top:14px"><div class="row"><b>✦ Дополнительные ИИ-инструменты</b><span class="pill">НОВОЕ</span></div><div class="tiny" style="margin:6px 0 12px">Отдельные инструменты для фотографий и рукописных материалов.</div><div class="tiles"><button class="tile" type="button" onclick="aiOpenTool('handwriting')"><span class="ico">✍️</span><strong>Проверка почерка</strong><small>Распознать и проверить решение</small></button><button class="tile" type="button" onclick="aiOpenTool('formula')"><span class="ico">∑</span><strong>Определитель формул</strong><small>Объяснить формулу и обозначения</small></button><button class="tile" type="button" onclick="aiOpenNotesTool()"><span class="ico">📒</span><strong>Конспект из фото</strong><small>Превратить страницу в аккуратные заметки</small></button></div></div><div class="ai-suggestions"><div class="actions"><button type="button" class="btn secondary small" onclick="aiClearChat()">Очистить чат</button></div><div class="tiny">ЧЕМ Я СМОГУ ПОМОЧЬ</div><div class="ai-chips"><button type="button" onclick="aiPrompt('Объясни тему простыми словами')">Объяснить тему</button><button type="button" onclick="aiPrompt('Помоги решить задачу пошагово')">Решить задачу</button><button type="button" onclick="aiPrompt('Сделай краткий конспект по теме')">Краткий конспект</button></div></div>
 </section>
 </main>
 <nav class="neon-round-nav">
@@ -608,6 +608,40 @@ async function aiToolRequest(imageData,prompt){
  let data={};try{data=await response.json()}catch(e){}
  if(!response.ok||!data.reply)throw new Error(data.error||'ИИ не смог обработать фотографию.');
  return data.reply;
+}
+function aiOpenNotesTool(){
+ const title='Конспект из фотографии';
+ const desc='Сфотографируй страницу учебника или тетради. ИИ распознает текст и оформит его как понятный конспект.';
+ const body='<p class="muted">'+desc+'</p><input id="aiNotesCamera" type="file" accept="image/*" capture="environment" hidden><div class="actions"><button class="btn" type="button" onclick="document.getElementById(\'aiNotesCamera\').click()">📷 Сделать фото</button><label class="btn secondary">Выбрать из галереи<input id="aiNotesGallery" type="file" accept="image/*" hidden></label></div><div id="aiNotesPreview" class="notice">Фото пока не выбрано.</div><p class="notice">Лучше фотографировать одну страницу целиком, при хорошем освещении.</p>';
+ modal(title,body,async()=>{
+  const camera=document.getElementById('aiNotesCamera'),gallery=document.getElementById('aiNotesGallery');
+  const file=(camera.files&&camera.files[0])||(gallery.files&&gallery.files[0]);
+  if(!file)return alert('Сначала выбери фотографию.');
+  const save=document.getElementById('modalSave');save.disabled=true;save.textContent='Создаю конспект…';
+  try{
+   const imageData=await aiReadImageFile(file);
+   const prompt='Преобразуй фотографию страницы тетради или учебника в качественный учебный конспект на русском языке. Сначала определи тему и дай короткий заголовок. Затем аккуратно перепиши весь важный читаемый материал, сохраняя исходный смысл. Структурируй ответ: заголовок, основные разделы, ключевые мысли списком, определения и термины отдельно, формулы отдельно (если есть), в конце краткий итог из 2–4 предложений. Исправляй только очевидные орфографические ошибки, но не меняй факты. Не добавляй сведения, которых нет на фото. Неразборчивые места отмечай как [неразборчиво], не угадывай. Если на фото несколько тем, раздели их на отдельные разделы. Не пиши вступление от себя.';
+   const result=await aiToolRequest(imageData,prompt);
+   const safe=aiFormatText(result);
+   const content=document.getElementById('modalContent');
+   content.innerHTML='<h3>'+title+'</h3><div class="ai-notes-result" style="max-height:55vh;overflow:auto;line-height:1.6;padding:4px 1px">'+safe+'</div><div class="modal-actions"><button class="btn secondary" type="button" onclick="closeModal()">Готово</button><button class="btn" type="button" id="aiNotesSave">Сохранить конспект</button></div><div id="aiNotesSaveStatus" class="notice" aria-live="polite"></div>';
+   document.getElementById('aiNotesSave').onclick=()=>{
+    try{
+     const key='moiParyAiNotes',items=JSON.parse(localStorage.getItem(key)||'[]');
+     const heading=(result.split(/\r?\n/).map(x=>x.replace(/^#+\s*/, '').trim()).find(Boolean)||'Новый конспект').slice(0,90);
+     items.unshift({id:Date.now(),title:heading,text:result,createdAt:new Date().toISOString()});
+     localStorage.setItem(key,JSON.stringify(items.slice(0,50)));
+     document.getElementById('aiNotesSaveStatus').textContent='✓ Конспект сохранён на этом устройстве.';
+     document.getElementById('aiNotesSave').textContent='Сохранено';
+     document.getElementById('aiNotesSave').disabled=true;
+    }catch(error){document.getElementById('aiNotesSaveStatus').textContent='Не удалось сохранить конспект. Возможно, не хватает памяти.'}
+   };
+  }catch(error){alert(error.message||'Не удалось создать конспект.');save.disabled=false;save.textContent='Создать конспект'}
+ });
+ const camera=document.getElementById('aiNotesCamera'),gallery=document.getElementById('aiNotesGallery'),preview=document.getElementById('aiNotesPreview');
+ const showFile=()=>{const file=(camera.files&&camera.files[0])||(gallery.files&&gallery.files[0]);preview.textContent=file?'Выбрано: '+file.name:'Фото пока не выбрано.'};
+ camera.addEventListener('change',showFile);gallery.addEventListener('change',showFile);
+ document.getElementById('modalSave').textContent='Создать конспект';
 }
 function aiOpenTool(type){
  const isHand=type==='handwriting';
