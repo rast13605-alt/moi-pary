@@ -470,13 +470,33 @@ function aiRemoveImage(){
  const preview=document.getElementById('aiImagePreview');preview.innerHTML='';preview.hidden=true;
  const picker=document.getElementById('aiImageInput');if(picker)picker.value='';
 }
+function aiFormatText(raw){
+ let source=String(raw||'').replace(/\\\$/g,'$');
+ const math=[];
+ source=source.replace(/\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g,(match,block,inline)=>{
+  const token='@@MATH'+math.length+'@@';
+  math.push(block!==undefined?'\\['+block+'\\]':'\\('+inline+'\\)');
+  return token;
+ });
+ const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+ let html=esc(source);
+ html=html.replace(/^###\s+(.+)$/gm,'<h4>$1</h4>').replace(/^##\s+(.+)$/gm,'<h3>$1</h3>').replace(/^#\s+(.+)$/gm,'<h3>$1</h3>');
+ html=html.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>');
+ html=html.replace(/^\s*[-*]\s+(.+)$/gm,'• $1').replace(/\n/g,'<br>');
+ html=html.replace(/@@MATH(\d+)@@/g,(_,i)=>math[Number(i)]||'');
+ return html;
+}
 function aiAddBubble(role,text,imageData){
  const area=document.getElementById('aiMessages');
  const bubble=document.createElement('div');bubble.className='ai-message '+(role==='user'?'user':'system');
  if(imageData){const img=document.createElement('img');img.src=imageData;img.alt='Отправленное задание';bubble.append(img)}
- if(text){const span=document.createElement('div');span.className='ai-message-text';span.textContent=text;bubble.append(span)}
+ if(text){
+  const span=document.createElement('div');span.className='ai-message-text';
+  if(role==='assistant'){span.innerHTML=aiFormatText(text)}else{span.textContent=text}
+  bubble.append(span);
+ }
  area.append(bubble);
- if(role!=='user'&&window.MathJax?.typesetPromise){MathJax.typesetPromise([bubble]).catch(err=>console.warn('Math rendering failed',err))}
+ if(role==='assistant'&&window.MathJax?.typesetPromise){MathJax.typesetPromise([bubble]).catch(err=>console.warn('Math rendering failed',err))}
  area.scrollTop=area.scrollHeight;return bubble;
 }
 async function aiSend(event){
@@ -712,12 +732,34 @@ function aiRemoveImage(){
  const preview=document.getElementById('aiImagePreview');preview.innerHTML='';preview.hidden=true;
  const picker=document.getElementById('aiImageInput');if(picker)picker.value='';
 }
+function aiFormatText(raw){
+ let source=String(raw||'').replace(/\\\$/g,'$');
+ const math=[];
+ source=source.replace(/\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g,(match,block,inline)=>{
+  const token='@@MATH'+math.length+'@@';
+  math.push(block!==undefined?'\\['+block+'\\]':'\\('+inline+'\\)');
+  return token;
+ });
+ const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+ let html=esc(source);
+ html=html.replace(/^###\s+(.+)$/gm,'<h4>$1</h4>').replace(/^##\s+(.+)$/gm,'<h3>$1</h3>').replace(/^#\s+(.+)$/gm,'<h3>$1</h3>');
+ html=html.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>');
+ html=html.replace(/^\s*[-*]\s+(.+)$/gm,'• $1').replace(/\n/g,'<br>');
+ html=html.replace(/@@MATH(\d+)@@/g,(_,i)=>math[Number(i)]||'');
+ return html;
+}
 function aiAddBubble(role,text,imageData){
  const area=document.getElementById('aiMessages');
  const bubble=document.createElement('div');bubble.className='ai-message '+(role==='user'?'user':'system');
  if(imageData){const img=document.createElement('img');img.src=imageData;img.alt='Отправленное задание';bubble.append(img)}
- if(text){const span=document.createElement('div');span.textContent=text;bubble.append(span)}
- area.append(bubble);area.scrollTop=area.scrollHeight;return bubble;
+ if(text){
+  const span=document.createElement('div');span.className='ai-message-text';
+  if(role==='assistant'){span.innerHTML=aiFormatText(text)}else{span.textContent=text}
+  bubble.append(span);
+ }
+ area.append(bubble);
+ if(role==='assistant'&&window.MathJax?.typesetPromise){MathJax.typesetPromise([bubble]).catch(err=>console.warn('Math rendering failed',err))}
+ area.scrollTop=area.scrollHeight;return bubble;
 }
 async function aiSend(event){
  event.preventDefault();
@@ -954,12 +996,34 @@ function aiRemoveImage(){
  const preview=document.getElementById('aiImagePreview');preview.innerHTML='';preview.hidden=true;
  const picker=document.getElementById('aiImageInput');if(picker)picker.value='';
 }
+function aiFormatText(raw){
+ let source=String(raw||'').replace(/\\\$/g,'$');
+ const math=[];
+ source=source.replace(/\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g,(match,block,inline)=>{
+  const token='@@MATH'+math.length+'@@';
+  math.push(block!==undefined?'\\['+block+'\\]':'\\('+inline+'\\)');
+  return token;
+ });
+ const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+ let html=esc(source);
+ html=html.replace(/^###\s+(.+)$/gm,'<h4>$1</h4>').replace(/^##\s+(.+)$/gm,'<h3>$1</h3>').replace(/^#\s+(.+)$/gm,'<h3>$1</h3>');
+ html=html.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>');
+ html=html.replace(/^\s*[-*]\s+(.+)$/gm,'• $1').replace(/\n/g,'<br>');
+ html=html.replace(/@@MATH(\d+)@@/g,(_,i)=>math[Number(i)]||'');
+ return html;
+}
 function aiAddBubble(role,text,imageData){
  const area=document.getElementById('aiMessages');
  const bubble=document.createElement('div');bubble.className='ai-message '+(role==='user'?'user':'system');
  if(imageData){const img=document.createElement('img');img.src=imageData;img.alt='Отправленное задание';bubble.append(img)}
- if(text){const span=document.createElement('div');span.textContent=text;bubble.append(span)}
- area.append(bubble);area.scrollTop=area.scrollHeight;return bubble;
+ if(text){
+  const span=document.createElement('div');span.className='ai-message-text';
+  if(role==='assistant'){span.innerHTML=aiFormatText(text)}else{span.textContent=text}
+  bubble.append(span);
+ }
+ area.append(bubble);
+ if(role==='assistant'&&window.MathJax?.typesetPromise){MathJax.typesetPromise([bubble]).catch(err=>console.warn('Math rendering failed',err))}
+ area.scrollTop=area.scrollHeight;return bubble;
 }
 async function aiSend(event){
  event.preventDefault();
