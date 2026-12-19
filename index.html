@@ -521,7 +521,7 @@ async function aiSend(event){
  try{
   const response=await fetch('https://moi-pary-ai.vladonik222.workers.dev',{
    method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({messages:aiMessages.slice(-12)})
+   body:JSON.stringify({messages:[{role:'system',content:'Ты — учебный помощник. Отвечай по-русски. Решай задачу правильно и понятно, но кратко: обычно 3–6 нумерованных шагов, без повторов и длинных вступлений. Показывай только необходимые преобразования и формулы. В конце обязательно дай отдельную строку «Ответ: ...». Для математики используй корректные LaTeX-формулы: $...$ для коротких и $...$ для отдельных формул. Если условие неполное или фото неразборчиво — уточни, не выдумывай. Если задача большая, выбери краткое полное решение, не обрывай его на полуслове.'},...aiMessages.slice(-10)]})
   });
   const data=await response.json();
   if(!response.ok||!data.reply)throw new Error(data.error||'Не удалось получить ответ');
