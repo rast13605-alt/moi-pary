@@ -1,4 +1,4 @@
-const CACHE_NAME = 'moi-pary-v78';
+const CACHE_NAME = 'moi-pary-v79';
 const ASSETS = ['./', './index.html', './manifest.json', './icons/icon.svg'];
 
 self.addEventListener('install', event => {
