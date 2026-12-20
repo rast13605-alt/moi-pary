@@ -527,7 +527,7 @@ function avg(list){return list.length?list.reduce((sum,x)=>sum+Number(x.value),0
 function subjectAvg(s){return avg(data.grades.filter(x=>x.subject===s))}
 
 
-function showPage(p){if(p==='more'){showMore();return}document.querySelectorAll('main .page').forEach(x=>{const active=x.id===p;x.classList.toggle('active',active);x.hidden=!active;x.style.setProperty('display',active?'block':'none','important');x.setAttribute('aria-hidden',active?'false':'true')});document.querySelectorAll('nav.neon-round-nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));renderPage(p);if(p==='games')gameRender()}
+function showPage(p){if(p==='more'){showMore();return}document.querySelectorAll('main > section.page').forEach(x=>{const active=x.id===p;x.classList.toggle('active',active);x.hidden=!active;x.style.setProperty('display',active?'block':'none','important');x.setAttribute('aria-hidden',active?'false':'true');if(active)x.removeAttribute('inert');else x.setAttribute('inert','')});document.querySelectorAll('nav.neon-round-nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));renderPage(p);if(p==='games')gameRender()}
 function showMore(){let choice=prompt('Открыть: 1 — домашние задания, 2 — заметки, 3 — настройки');if(choice==='1')showPage('homework');else if(choice==='2')showPage('notes');else if(choice==='3')openSettings()}
 function dayButtons(id){document.getElementById(id).innerHTML=DAYS.map((d,i)=>`<button class="day ${selectedDay===i?'active':''}" onclick="selectedDay=${i};renderVisible()"><b>${d}</b>${i===selectedDay?'Выбран':''}</button>`).join('')}
 function lessonRows(list,editable=false){if(!list.length)return '<div class="empty">На этот день пары не добавлены</div>';return list.map((x)=>`<div class="lesson" ${editable?`onclick="editLesson('${x.id}')"`:''}><div class="num">${x.number||'•'}</div><div class="lesson-main"><div class="lesson-name">${esc(x.subject)}</div><div class="lesson-time">${esc(x.time||'Время не указано')}</div></div><div class="room">${editable?`<button class="btn danger small" onclick="event.stopPropagation();removeItem('lessons','${x.id}')">×</button>`:esc(x.room||'')}</div></div>`).join('')}
@@ -611,7 +611,18 @@ function editException(id){const date=document.getElementById('exceptionDate').v
 function removeException(id){if(confirm('Удалить изменение на эту дату?')){data.exceptions=data.exceptions.filter(x=>x.id!==id);save()}}
 function quickNote(){const input=document.getElementById('quickNoteText'),status=document.getElementById('quickNoteStatus'),textValue=(input?.value||'').trim();if(!textValue){if(status)status.textContent='Сначала напиши заметку';return}data.notes.unshift({id:uid(),title:'Быстрая заметка',text:textValue});save();if(input)input.value='';if(status){status.textContent='Заметка сохранена';setTimeout(()=>{if(status)status.textContent='Сохранится в разделе «Заметки»'},2500)}}
 function gradePhotoPick(source){const input=document.getElementById(source==='camera'?'gradePhotoCamera':'gradePhotoGallery');if(input){input.value='';input.click()}}
+let gradePhotoBusy=false;
+async function gradePhotoFingerprint(file){
+ const bytes=await file.arrayBuffer();
+ if(globalThis.crypto&&crypto.subtle){const digest=await crypto.subtle.digest('SHA-256',bytes);return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+ let hash=2166136261;const view=new Uint8Array(bytes);for(let i=0;i<view.length;i++)hash=Math.imul(hash^view[i],16777619);
+ return 'fallback-'+(hash>>>0).toString(16)+'-'+file.size;
+}
 async function gradePhotoAnalyze(input){
+ if(gradePhotoBusy)return;
+ const file=input.files&&input.files[0];input.value='';if(!file)return;
+ if(!file.type.startsWith('image/'))return alert('Выбери изображение.');
+ gradePhotoBusy=true;
  const file=input.files&&input.files[0];input.value='';if(!file)return;
  if(!file.type.startsWith('image/'))return alert('Выбери изображение.');
  const status=document.createElement('div');status.className='notice';status.textContent='Распознаю оценки на фотографии…';
@@ -622,12 +633,12 @@ async function gradePhotoAnalyze(input){
   const reply=await aiToolRequest(imageData,prompt),fence=String.fromCharCode(96).repeat(3),clean=String(reply).split(fence+'json').join('').split(fence).join('').trim();
   const start=clean.indexOf('{'),end=clean.lastIndexOf('}');if(start<0||end<=start)throw new Error('ИИ вернул непонятный формат.');
   const parsed=JSON.parse(clean.slice(start,end+1));
-  const rows=(Array.isArray(parsed.grades)?parsed.grades:[]).filter(x=>x&&String(x.subject||'').trim()&&Number.isFinite(Number(x.value))&&Number(x.value)>=1&&Number(x.value)<=5&&String(x.confidence||'high').toLowerCase()!=='low').slice(0,100);
+  const uniqueRows=new Map();(Array.isArray(parsed.grades)?parsed.grades:[]).filter(x=>x&&String(x.subject||'').trim()&&Number.isFinite(Number(x.value))&&Number(x.value)>=1&&Number(x.value)<=5&&String(x.confidence||'high').toLowerCase()!=='low').forEach(x=>{const key=[String(x.subject).trim().toLocaleLowerCase(),Number(x.value),String(x.date||'')].join('|');if(!uniqueRows.has(key))uniqueRows.set(key,x)});const rows=[...uniqueRows.values()].slice(0,100);
   if(!rows.length)throw new Error('Не удалось уверенно определить оценки и их принадлежность. Ничего не добавлено.');
-  gradePhotoShowDraft(rows);status.remove();
- }catch(error){status.textContent=error.message||'Не удалось распознать оценки.'}
+  gradePhotoShowDraft(rows,fingerprint);status.remove();
+ }catch(error){status.textContent=error.message||'Не удалось распознать оценки.'}finally{gradePhotoBusy=false}
 }
-function gradePhotoShowDraft(rows){
+function gradePhotoShowDraft(rows,fingerprint){
  const options=subjects();
  const body='<p class="notice">Проверь предметы, оценки и даты. В журнал попадут только отмеченные строки после подтверждения.</p><div style="max-height:52vh;overflow:auto">'+rows.map((x,i)=>{
   const opts=[...new Set([...options,String(x.subject).trim()])].map(v=>'<option value="'+esc(v)+'" '+(v===String(x.subject).trim()?'selected':'')+'>'+esc(v)+'</option>').join('');
@@ -639,10 +650,10 @@ function gradePhotoShowDraft(rows){
    if(!document.getElementById('gradePhotoKeep'+i).checked)return;
    const subject=document.getElementById('gradePhotoSubject'+i).value.trim(),value=Number(document.getElementById('gradePhotoValue'+i).value),date=document.getElementById('gradePhotoDate'+i).value||localDateKey(new Date());
    if(!subject||!Number.isFinite(value)||value<1||value>5)return alert('Проверь предметы и оценки от 1 до 5.');
-   additions.push({id:uid(),subject,value,date,comment:'Добавлено из фотографии'});
+   additions.push({id:uid(),subject,value,date,comment:'Добавлено из фотографии',photoHash:fingerprint});
   });
   if(!additions.length)return alert('Не выбрано ни одной оценки.');
-  const previousGrades=data.grades.slice();data.grades.push(...additions);const saveButton=document.getElementById('modalSave');if(saveButton){saveButton.disabled=true;saveButton.textContent='Сохраняю…'}try{await save();closeModal();showPage('grades')}catch(error){data.grades=previousGrades;renderGrades();if(saveButton){saveButton.disabled=false;saveButton.textContent='Повторить сохранение'}}
+  if(data.grades.some(x=>x.photoHash===fingerprint))return alert('Это фото уже импортировано. Повторно оценки не добавлены.');const previousGrades=data.grades.slice();data.grades.push(...additions);const saveButton=document.getElementById('modalSave');if(saveButton){saveButton.disabled=true;saveButton.textContent='Сохраняю…'}try{await save();closeModal();showPage('grades')}catch(error){data.grades=previousGrades;renderGrades();if(saveButton){saveButton.disabled=false;saveButton.textContent='Повторить сохранение'}}
  });
  document.getElementById('modalSave').textContent='Добавить оценки ('+rows.length+')';
 }
@@ -1093,6 +1104,6 @@ function aiScheduleApply(){
 
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
 (async()=>{await initializeCoreStorage();showPage('home');render()})();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=73',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=74',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
 </script>
 </body></html>
