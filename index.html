@@ -493,7 +493,7 @@ function dedupeImportedPhotoGrades(grades){
  for(const grade of (Array.isArray(grades)?grades:[])){
   if(!grade||!grade.photoHash){manual.push(grade);continue}
   const subject=String(grade.subject||'').trim().toLocaleLowerCase('ru-RU').replace(/\\s+/g,' ');
-  const value=Number(grade.value),date=String(grade.date||'');
+  const value=Number(grade.value),date=grade.photoDateUnknown?'':String(grade.date||'');
   const key=subject+'|'+value+'|'+date;
   if(!batches.has(key))batches.set(key,new Map());
   const byPhoto=batches.get(key),hash=String(grade.photoHash);
