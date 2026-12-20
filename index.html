@@ -539,7 +539,17 @@ function renderGrades(){document.getElementById('subjectAverages').innerHTML=sub
 function renderHomework(){document.getElementById('homeworkList').innerHTML=data.homework.slice().sort((a,b)=>(a.due||'').localeCompare(b.due||'')).map(x=>`<div class="item"><div class="row"><b style="${x.done?'text-decoration:line-through;color:#888':''}">${esc(x.subject)}</b><span class="pill">${x.done?'Сделано':'Не сделано'}</span></div><div style="margin:5px 0">${esc(x.text)}</div><div class="tiny">Срок: ${esc(x.due||'не указан')}</div><div class="photo-grid" id="photos-${x.id}"></div><div class="photo-actions"><label class="btn secondary small">＋ Из галереи<input type="file" accept="image/*" multiple onchange="saveHomeworkPhotos('${x.id}',this)"></label><label class="btn secondary small">📷 Камера<input type="file" accept="image/*" capture="environment" onchange="saveHomeworkPhotos('${x.id}',this)"></label></div><div class="homework-files" id="files-${x.id}"></div><div class="photo-actions"><label class="btn secondary small">＋ Прикрепить файл<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.rtf,.zip,.jpg,.jpeg,.png" multiple onchange="saveHomeworkFiles('${x.id}',this)"></label></div><div class="actions" style="margin-top:9px"><button class="btn secondary small" onclick="toggleHomework('${x.id}')">${x.done?'Вернуть':'Отметить сделанным'}</button><button class="btn secondary small" onclick="editHomework('${x.id}')">Изменить</button><button class="btn danger small" onclick="removeItem('homework','${x.id}')">Удалить</button></div></div>`).join('')||'<div class="empty">Домашних заданий пока нет</div>';refreshHomeworkPhotos();refreshHomeworkFiles()}
 function renderEvents(){document.getElementById('eventList').innerHTML=data.events.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(x=>`<div class="item row"><div><b>${esc(x.title)}</b><div class="tiny">${esc(x.date||'')} · ${esc(x.subject||'')}</div>${x.description?`<div class="tiny">${esc(x.description)}</div>`:''}</div><div class="actions"><button class="btn secondary small" onclick="editEvent('${x.id}')">Изм.</button><button class="btn danger small" onclick="removeItem('events','${x.id}')">×</button></div></div>`).join('')||'<div class="empty">Событий пока нет</div>'}
 function renderNotes(){document.getElementById('notesList').innerHTML=data.notes.map(x=>`<div class="item"><div class="row"><b>${esc(x.title)}</b><div class="actions"><button class="btn secondary small" onclick="editNote('${x.id}')">Изм.</button><button class="btn danger small" onclick="removeItem('notes','${x.id}')">×</button></div></div><div style="white-space:pre-wrap;margin-top:7px">${esc(x.text)}</div></div>`).join('')||'<div class="empty">Заметок пока нет</div>'}
-function renderPage(page){renderHome();if(page==='schedule')renderSchedule();else if(page==='grades')renderGrades();else if(page==='homework')renderHomework();else if(page==='calendar')renderEvents();else if(page==='notes')renderNotes();tickCountdown()}
+function renderPage(page){
+ try{
+  if(page==='home')renderHome();
+  else if(page==='schedule')renderSchedule();
+  else if(page==='grades')renderGrades();
+  else if(page==='homework')renderHomework();
+  else if(page==='calendar')renderEvents();
+  else if(page==='notes')renderNotes();
+  tickCountdown();
+ }catch(error){console.error('Page render failed:',page,error)}
+}
 function renderVisible(){const active=document.querySelector('.page.active');renderPage(active?.id||'home')}
 function render(){renderHome();renderSchedule();renderGrades();renderHomework();renderEvents();renderNotes();tickCountdown()}
 
@@ -1104,6 +1114,6 @@ function aiScheduleApply(){
 
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
 (async()=>{await initializeCoreStorage();showPage('home');render()})();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=74',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=76',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
 </script>
 </body></html>
