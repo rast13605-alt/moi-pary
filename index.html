@@ -463,7 +463,7 @@ const LESSON_TIMES=['08:30–10:00','10:15–11:00 / 11:45–12:30','12:40–14:
 const COLORS=['#9b69ff','#3992ff','#37b56c','#e34aa6','#e6a23c','#4bc2c8'];
 let data=load();
 function fresh(){return {lessons:[],grades:[],homework:[],events:[],notes:[],exceptions:[]}}
-function load(){try{const old=JSON.parse(localStorage.getItem('moi_pary_v1')||'{}');const d=Object.assign(fresh(),old);if(!Array.isArray(d.exceptions))d.exceptions=[];if(Array.isArray(d.lessons))d.lessons=d.lessons.map(x=>({...x,time:(Number(x.number)>=1&&Number(x.number)<=7)?LESSON_TIMES[Number(x.number)-1]:(x.time||'')}));return d}catch(e){return fresh()}}
+function load(){try{const old=JSON.parse(localStorage.getItem('moi_pary_v1')||'{}');const d=Object.assign(fresh(),old);if(!Array.isArray(d.exceptions))d.exceptions=[];if(Array.isArray(d.grades))d.grades=d.grades.map(x=>{const g={...x};delete g.weight;delete g.gradeWeight;delete g.coefficient;return g});if(Array.isArray(d.lessons))d.lessons=d.lessons.map(x=>({...x,time:(Number(x.number)>=1&&Number(x.number)<=7)?LESSON_TIMES[Number(x.number)-1]:(x.time||'')}));return d}catch(e){return fresh()}}
 function save(){try{localStorage.setItem('moi_pary_v1',JSON.stringify(data));renderVisible()}catch(e){alert('Не удалось сохранить данные. Экспортируй резервную копию и освободи место в браузере.')}}
 let selectedDay=(new Date().getDay()+6)%7;if(selectedDay>4)selectedDay=0;
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -1039,6 +1039,6 @@ function aiScheduleApply(){
 
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
 render();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=62',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=63',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
 </script>
-<script src="./academy.js?v=62" defer></script></body></html>
+<script src="./academy.js?v=63" defer></script></body></html>
