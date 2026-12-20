@@ -401,7 +401,7 @@ button::-moz-focus-inner{border:0!important}
  <div class="section-head"><h2>Оценки</h2><div class="actions"><button class="btn secondary" onclick="gradePhotoPick('camera')">📷 Камера</button><button class="btn secondary" onclick="gradePhotoPick('gallery')">🖼 Галерея</button><button class="btn" onclick="editGrade()">＋ Оценка</button></div></div>
  <input id="gradePhotoCamera" type="file" accept="image/*" capture="environment" hidden onchange="gradePhotoAnalyze(this)">
  <input id="gradePhotoGallery" type="file" accept="image/*" hidden onchange="gradePhotoAnalyze(this)">
- <div class="section-head"><h2>По предметам</h2></div><div class="panel" id="subjectAverages"></div>
+ <div class="section-head"><h2>По предметам</h2><button class="btn danger small" onclick="clearAllGrades()">Очистить оценки</button></div><div class="panel" id="subjectAverages"></div>
 
 </section>
 <section id="homework" class="page">
