@@ -488,23 +488,49 @@ function coreRecordCount(value){
  if(!value||typeof value!=='object')return 0;
  return ['lessons','grades','homework','events','notes','exceptions'].reduce((sum,key)=>sum+(Array.isArray(value[key])?value[key].length:0),0);
 }
+function dedupeImportedPhotoGrades(grades){
+ const manual=[],batches=new Map();
+ for(const grade of (Array.isArray(grades)?grades:[])){
+  if(!grade||!grade.photoHash){manual.push(grade);continue}
+  const subject=String(grade.subject||'').trim().toLocaleLowerCase('ru-RU').replace(/\s+/g,' ');
+  const value=Number(grade.value),date=grade.photoDateUnknown?'':String(grade.date||'');
+  const key=subject+'|'+value+'|'+date;
+  if(!batches.has(key))batches.set(key,new Map());
+  const byPhoto=batches.get(key),hash=String(grade.photoHash);
+  if(!byPhoto.has(hash))byPhoto.set(hash,[]);
+  byPhoto.get(hash).push(grade);
+ }
+ const kept=[...manual];
+ for(const byPhoto of batches.values()){
+  let best=[];
+  for(const rows of byPhoto.values())if(rows.length>best.length)best=rows;
+  kept.push(...best);
+ }
+ return kept;
+}
 async function initializeCoreStorage(){
+ let stored=null,legacy=null;
+ try{stored=await coreRead()}catch(error){console.warn('Core storage read failed',error)}
+ try{const raw=localStorage.getItem('moi_pary_v1');if(raw){const parsed=JSON.parse(raw);if(parsed&&typeof parsed==='object')legacy=parsed}}catch(error){console.warn('Legacy app data could not be read',error)}
+ const storedTime=Number(stored&&stored._savedAt)||0,legacyTime=Number(legacy&&legacy._savedAt)||0;
+ const source=legacy&&(!stored||legacyTime>storedTime)?legacy:(stored||legacy);
+ if(source&&typeof source==='object')data=Object.assign(fresh(),source);
+ delete data._savedAt;
+ for(const key of ['lessons','grades','homework','events','notes','exceptions'])if(!Array.isArray(data[key]))data[key]=[];
+ if(Array.isArray(data.grades))data.grades=dedupeImportedPhotoGrades(data.grades);
  try{
-  const stored=await coreRead();
-  let legacy=null;
-  try{const raw=localStorage.getItem('moi_pary_v1');if(raw){const parsed=JSON.parse(raw);if(parsed&&typeof parsed==='object')legacy=parsed}}catch(error){console.warn('Legacy app data could not be read',error)}
-  const source=legacy&&coreRecordCount(legacy)>coreRecordCount(stored)?legacy:(stored&&typeof stored==='object'?stored:legacy);
-  if(source&&typeof source==='object')data=Object.assign(fresh(),source);
-  await coreWrite(data);
-  try{localStorage.removeItem('moi_pary_v1')}catch(error){console.warn('Could not clear duplicate legacy storage',error)}
+  const snapshot={...data,_savedAt:Date.now()};
+  await coreWrite(snapshot);
+  try{localStorage.removeItem('moi_pary_v1')}catch(error){console.warn('Could not clear legacy storage',error)}
  }catch(error){
   console.error('Core storage initialization failed',error);
-  try{const raw=localStorage.getItem('moi_pary_v1');if(raw)data=Object.assign(fresh(),JSON.parse(raw))}catch(legacyError){console.error('Legacy recovery failed',legacyError)}
+  try{localStorage.setItem('moi_pary_v1',JSON.stringify({...data,_savedAt:Date.now()}))}catch(fallbackError){console.error('Legacy recovery failed',fallbackError)}
  }
 }
 let coreSaveQueue=Promise.resolve();
 function save(){
  const snapshot=JSON.parse(JSON.stringify(data));
+ snapshot._savedAt=Date.now();
  const pending=coreSaveQueue.catch(()=>{}).then(async()=>{
   try{
    await coreWrite(snapshot);
@@ -518,7 +544,7 @@ function save(){
  });
  coreSaveQueue=pending;
  try{renderVisible()}catch(renderError){console.error('Render after save failed',renderError)}
- pending.catch(error=>{
+ pending.then(()=>{try{renderVisible()}catch(renderError){console.error('Render after storage commit failed',renderError)}}).catch(error=>{
   console.error('All app storage methods failed',error);
   alert('Не удалось сохранить данные. Хранилище браузера переполнено или недоступно. Не закрывай страницу и сначала скачай резервную копию в настройках.');
  });
@@ -648,7 +674,7 @@ async function gradePhotoAnalyze(input){
   const reply=await aiToolRequest(imageData,prompt),fence=String.fromCharCode(96).repeat(3),clean=String(reply).split(fence+'json').join('').split(fence).join('').trim();
   const start=clean.indexOf('{'),end=clean.lastIndexOf('}');if(start<0||end<=start)throw new Error('ИИ вернул непонятный формат.');
   const parsed=JSON.parse(clean.slice(start,end+1));
-  const rows=(Array.isArray(parsed.grades)?parsed.grades:[]).filter(x=>x&&String(x.subject||'').trim()&&Number.isFinite(Number(x.value))&&Number(x.value)>=1&&Number(x.value)<=5&&String(x.confidence||'high').toLowerCase()!=='low').slice(0,100);
+  const rows=(Array.isArray(parsed.grades)?parsed.grades:[]).filter(x=>x&&String(x.subject||'').trim()&&Number.isInteger(Number(x.value))&&Number(x.value)>=1&&Number(x.value)<=5&&String(x.confidence||'high').toLowerCase()!=='low').slice(0,100);
   if(!rows.length)throw new Error('Не удалось уверенно определить оценки и их принадлежность. Ничего не добавлено.');
   gradePhotoShowDraft(rows,fingerprint);status.remove();
  }catch(error){status.textContent=error.message||'Не удалось распознать оценки.'}finally{gradePhotoBusy=false}
@@ -665,10 +691,16 @@ function gradePhotoShowDraft(rows,fingerprint){
    if(!document.getElementById('gradePhotoKeep'+i).checked)return;
    const subject=document.getElementById('gradePhotoSubject'+i).value.trim(),value=Number(document.getElementById('gradePhotoValue'+i).value),date=document.getElementById('gradePhotoDate'+i).value||localDateKey(new Date());
    if(!subject||!Number.isFinite(value)||value<1||value>5)return alert('Проверь предметы и оценки от 1 до 5.');
-   additions.push({id:uid(),subject,value,date,comment:'Добавлено из фотографии',photoHash:fingerprint});
+   additions.push({id:uid(),subject,value,date,photoDateUnknown:!sourceDate,comment:'Добавлено из фотографии',photoHash:fingerprint});
   });
   if(!additions.length)return alert('Не выбрано ни одной оценки.');
-  if(data.grades.some(x=>x.photoHash===fingerprint))return alert('Этот файл уже импортирован. Повторно оценки не добавлены.');const previousGrades=data.grades.slice();data.grades.push(...additions);const saveButton=document.getElementById('modalSave');if(saveButton){saveButton.disabled=true;saveButton.textContent='Сохраняю…'}try{await save();closeModal();showPage('grades')}catch(error){data.grades=previousGrades;renderGrades();if(saveButton){saveButton.disabled=false;saveButton.textContent='Повторить сохранение'}}
+  if(data.grades.some(x=>x.photoHash===fingerprint))return alert('Этот файл уже импортирован. Повторно оценки не добавлены.');
+  const importedCounts=new Map();
+  for(const grade of data.grades){if(!grade.photoHash)continue;const key=String(grade.subject||'').trim().toLocaleLowerCase('ru-RU').replace(/\s+/g,' ')+'|'+Number(grade.value)+'|'+(grade.photoDateUnknown?'':String(grade.date||''));importedCounts.set(key,(importedCounts.get(key)||0)+1)}
+  const batchCounts=new Map(),filtered=[];
+  for(const grade of additions){const key=String(grade.subject||'').trim().toLocaleLowerCase('ru-RU').replace(/\s+/g,' ')+'|'+Number(grade.value)+'|'+(grade.photoDateUnknown?'':String(grade.date||''));const count=(batchCounts.get(key)||0)+1;batchCounts.set(key,count);if(count>(importedCounts.get(key)||0))filtered.push(grade)}
+  if(!filtered.length)return alert('Похоже, эти оценки уже были импортированы из другого снимка. Ничего не добавлено.');
+  const previousGrades=data.grades.slice();data.grades=dedupeImportedPhotoGrades([...data.grades,...filtered]);const saveButton=document.getElementById('modalSave');if(saveButton){saveButton.disabled=true;saveButton.textContent='Сохраняю…'}try{await save();closeModal();showPage('grades')}catch(error){data.grades=previousGrades;renderGrades();if(saveButton){saveButton.disabled=false;saveButton.textContent='Повторить сохранение'}}
  });
  document.getElementById('modalSave').textContent='Добавить оценки ('+rows.length+')';
 }
@@ -1119,6 +1151,6 @@ function aiScheduleApply(){
 
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
 (async()=>{await initializeCoreStorage();showPage('home');render()})();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=77',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=78',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
 </script>
 </body></html>
