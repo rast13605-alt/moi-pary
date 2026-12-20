@@ -298,7 +298,6 @@ button::-moz-focus-inner{border:0!important}
 
 
 
-.academy-hero{padding:21px;border-radius:24px;background:radial-gradient(circle at 90% 15%,#7542bb66,transparent 36%),linear-gradient(135deg,#251342,#171522 72%);border:1px solid #63408d;margin:10px 0 16px}.academy-kicker,.academy-step-label{font-size:10px;letter-spacing:1.4px;font-weight:800;color:#c9a8ff}.academy-hero h2{font-size:25px;margin:7px 0}.academy-hero p{color:#c7bdd9;font-size:13px;margin:8px 0 15px}.academy-progress{height:8px;border-radius:20px;background:#ffffff18;overflow:hidden}.academy-progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9a5cff,#d7b4ff);border-radius:20px}.academy-progress-meta{display:flex;justify-content:space-between;font-size:11px;color:#c9bddc;margin-top:7px}.academy-path{display:grid;gap:9px;margin:12px 0}.academy-lesson{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:13px;border:1px solid #30283e;border-radius:17px;background:linear-gradient(145deg,#1b1a28,#15141f);color:var(--text)}.academy-lesson:disabled{opacity:.48}.academy-lesson.current{border-color:#9c65e5;box-shadow:0 0 0 2px #9c65e522}.academy-lesson .lesson-num{width:39px;height:39px;flex:0 0 39px;border-radius:13px;display:grid;place-items:center;background:#302047;color:#d7b8ff;font-weight:800}.academy-lesson.done .lesson-num{background:#173d32;color:#80e0b5}.academy-lesson-copy{min-width:0;flex:1}.academy-lesson-copy b{display:block;font-size:13px}.academy-lesson-copy small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.academy-card{background:linear-gradient(145deg,#1b1a28,#15141f);border:1px solid #302b40;border-radius:20px;padding:16px;margin:12px 0}.academy-card h3{font-size:18px;margin:5px 0 8px}.academy-card p{font-size:13px;color:#d0ccdc;line-height:1.6}.academy-note{background:#29203a;border-left:3px solid #a56cff;border-radius:9px;padding:11px 12px;color:#e3d5fa;font-size:12px;margin:12px 0}.academy-code{width:100%;min-height:145px;resize:vertical;background:#0d0d16;color:#d9c7ff;border:1px solid #514064;border-radius:13px;padding:13px;font:12px/1.65 ui-monospace,Consolas,monospace;outline:none}.academy-preview{width:100%;height:145px;background:white;border:1px solid #494052;border-radius:13px;margin-top:10px}.academy-glossary{display:flex;gap:7px;flex-wrap:wrap}.academy-glossary span{background:#262235;border:1px solid #393149;padding:6px 9px;border-radius:9px;font-size:11px;color:#d4c3ed}.academy-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}.academy-actions button{flex:1;min-width:115px}.academy-feedback{font-size:12px;min-height:19px;color:#c9b4e8;margin:9px 0}.academy-feedback.success{color:#77dfad}#academyExample{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d0d16;border:1px solid #393047;border-radius:12px;padding:12px;color:#d9c7ff;font:12px/1.6 ui-monospace,monospace}
 /* AI composer: calm, clean input focus */
 .ai-composer{transition:border-color .2s ease,box-shadow .2s ease}
 .ai-composer:focus-within{
@@ -347,26 +346,21 @@ button::-moz-focus-inner{border:0!important}
  --surface-shadow:0 9px 26px rgba(0,0,0,.24);
  --space-card:16px;
 }
-.panel,.avg,.academy-card,.academy-hero{
  border-color:var(--surface-border);
  border-radius:var(--surface-radius);
 }
-.panel,.academy-card{
  box-shadow:var(--surface-shadow),inset 0 1px 0 rgba(255,255,255,.035);
 }
 .tile{
  border-color:var(--surface-border);
  border-radius:var(--surface-radius);
 }
-.btn,.academy-actions button,.ai-message-actions button{
  border-radius:var(--control-radius);
 }
-.field input,.field select,.field textarea,.academy-code,#academyExample{
  border-radius:var(--control-radius);
 }
 .section-head{gap:12px}
 .section-head h2{line-height:1.25}
-.panel p,.academy-card p{overflow-wrap:anywhere}
 @media(max-width:390px){
  header{padding-left:15px;padding-right:15px}
  .wrap{padding-left:13px;padding-right:13px}
@@ -425,7 +419,7 @@ button::-moz-focus-inner{border:0!important}
 
 
 
-<section id="academy" class="page"><div class="academy-hero"><div class="academy-kicker">ENGLISH · С НУЛЯ</div><h2>Английский язык 🇬🇧</h2><p>Учись маленькими шагами: слова, произношение, простые фразы и упражнения. Всё объясняем по-русски.</p><div class="academy-progress"><i id="academyProgressBar"></i></div><div class="academy-progress-meta"><span id="academyProgressText">0 из 6 тем пройдено</span><span>Учись в своём темпе</span></div></div><div class="section-head"><h2>Твой маршрут</h2><span class="pill">С нуля</span></div><div class="academy-path" id="academyPath"></div><div id="academyLessonArea"></div></section><section id="ai" class="page">
+<section id="ai" class="page">
  <div class="ai-heading"><div><div class="ai-kicker">ТВОЙ УЧЕБНЫЙ ПОМОЩНИК</div><h2>ИИ-помощник</h2><div class="tiny">Объясняет, помогает разобраться и учиться</div></div><div class="ai-heading-actions"><button class="ai-history-btn" type="button" onclick="aiOpenHistory()" aria-label="История переписок" title="История переписок"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3.5 2"></path></svg></button><div class="ai-orb">✦</div></div></div>
  <div class="ai-chat panel">
   <div id="aiMessages" class="ai-messages"><div class="ai-welcome"><div class="ai-welcome-icon">✦</div><b>Привет! Я твой помощник</b><p>Могу объяснять сложные темы и помогать разбираться с заданиями.</p><span class="pill">ИИ подключён</span></div></div>
@@ -452,7 +446,7 @@ button::-moz-focus-inner{border:0!important}
 <button data-page="grades" onclick="showPage('grades')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.5 6.3-.9z"/></svg></span>Оценки</button>
 <button data-page="calendar" onclick="showPage('calendar')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17l4 4.5-2.5 2.5-1.5-1.5"/></svg></span>Календарь</button>
 
-<button data-page="academy" onclick="showPage('academy')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h6"/></svg></span>English</button><button data-page="ai" onclick="showPage('ai')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a3 3 0 0 0-3 3v.5a5.5 5.5 0 0 0-3.5 5.1v2.1a5.5 5.5 0 0 0 5.5 5.5h2a5.5 5.5 0 0 0 5.5-5.5v-2.1A5.5 5.5 0 0 0 15 6.7v-.5a3 3 0 0 0-3-3Z"/><path d="M9 10h.01M15 10h.01M9.5 14c1.5 1.3 3.5 1.3 5 0M12 1v2M4 8l2 1M20 8l-2 1"/></svg></span>ИИ</button>
+<button data-page="ai" onclick="showPage('ai')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a3 3 0 0 0-3 3v.5a5.5 5.5 0 0 0-3.5 5.1v2.1a5.5 5.5 0 0 0 5.5 5.5h2a5.5 5.5 0 0 0 5.5-5.5v-2.1A5.5 5.5 0 0 0 15 6.7v-.5a3 3 0 0 0-3-3Z"/><path d="M9 10h.01M15 10h.01M9.5 14c1.5 1.3 3.5 1.3 5 0M12 1v2M4 8l2 1M20 8l-2 1"/></svg></span>ИИ</button>
 
 
 </nav>
@@ -464,24 +458,52 @@ const COLORS=['#9b69ff','#3992ff','#37b56c','#e34aa6','#e6a23c','#4bc2c8'];
 let data=load();
 function fresh(){return {lessons:[],grades:[],homework:[],events:[],notes:[],exceptions:[]}}
 function load(){try{const old=JSON.parse(localStorage.getItem('moi_pary_v1')||'{}');const d=Object.assign(fresh(),old);if(!Array.isArray(d.exceptions))d.exceptions=[];if(Array.isArray(d.grades))d.grades=d.grades.map(x=>{const g={...x};delete g.weight;delete g.gradeWeight;delete g.coefficient;return g});if(Array.isArray(d.lessons))d.lessons=d.lessons.map(x=>({...x,time:(Number(x.number)>=1&&Number(x.number)<=7)?LESSON_TIMES[Number(x.number)-1]:(x.time||'')}));return d}catch(e){return fresh()}}
-function save(){
- const payload=JSON.stringify(data);
+const CORE_DB_NAME='moi-pary-core-v1',CORE_STORE='app',CORE_KEY='main';
+function coreDb(){
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open(CORE_DB_NAME,1);
+  request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains(CORE_STORE))request.result.createObjectStore(CORE_STORE)};
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error('IndexedDB open failed'));
+ });
+}
+async function coreRead(){
+ const db=await coreDb();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(CORE_STORE,'readonly'),request=tx.objectStore(CORE_STORE).get(CORE_KEY);
+  request.onsuccess=()=>resolve(request.result||null);
+  request.onerror=()=>reject(request.error||new Error('IndexedDB read failed'));
+  tx.oncomplete=()=>db.close();
+ });
+}
+async function coreWrite(value){
+ const db=await coreDb();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(CORE_STORE,'readwrite');
+  tx.objectStore(CORE_STORE).put(value,CORE_KEY);
+  tx.oncomplete=()=>{db.close();resolve(true)};
+  tx.onerror=()=>{const error=tx.error||new Error('IndexedDB write failed');db.close();reject(error)};
+  tx.onabort=()=>{const error=tx.error||new Error('IndexedDB write aborted');db.close();reject(error)};
+ });
+}
+async function initializeCoreStorage(){
  try{
-  localStorage.setItem('moi_pary_v1',payload);
- }catch(firstError){
-  // Remove only optional AI-generated history/cache. Core study data is never removed.
-  ['moi_pary_ai_history_v1','moiParySavedAiAnswers','moiParyAiNotes'].forEach(key=>{
-   try{localStorage.removeItem(key)}catch(error){}
-  });
-  try{localStorage.setItem('moi_pary_v1',payload);}
-  catch(secondError){
-   console.error('Main app data could not be saved',secondError,'Payload bytes:',new Blob([payload]).size);
-   alert('Не хватает места в памяти браузера даже после удаления старой истории ИИ. Данные приложения не удалены, но новые изменения не сохранены. Нужно освободить место в настройках браузера и повторить.');
-   return false;
-  }
- }
- try{renderVisible()}catch(renderError){console.error('Data saved, but screen refresh failed',renderError)}
- return true;
+  const stored=await coreRead();
+  if(stored&&typeof stored==='object'){data=Object.assign(fresh(),stored);return}
+  const legacy=JSON.parse(localStorage.getItem('moi_pary_v1')||'null');
+  if(legacy&&typeof legacy==='object'){data=Object.assign(fresh(),legacy);await coreWrite(data)}
+ }catch(error){console.error('Core storage initialization failed',error)}
+}
+function save(){
+ const snapshot=JSON.parse(JSON.stringify(data));
+ try{localStorage.setItem('moi_pary_v1',JSON.stringify(snapshot))}catch(error){console.warn('Legacy localStorage full; core data is stored in IndexedDB instead')}
+ const pending=coreWrite(snapshot);
+ try{renderVisible()}catch(renderError){console.error('Render after save failed',renderError)}
+ pending.catch(error=>{
+  console.error('IndexedDB could not save core app data',error);
+  alert('Не удалось сохранить данные даже в IndexedDB. Не закрывай страницу и экспортируй резервную копию в настройках.');
+ });
+ return pending;
 }
 let selectedDay=(new Date().getDay()+6)%7;if(selectedDay>4)selectedDay=0;
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -491,7 +513,7 @@ function avg(list){return list.length?list.reduce((sum,x)=>sum+Number(x.value),0
 function subjectAvg(s){return avg(data.grades.filter(x=>x.subject===s))}
 
 
-function showPage(p){if(p==='more'){showMore();return}document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));renderPage(p);if(p==='academy')academyRender();if(p==='games')gameRender()}
+function showPage(p){if(p==='more'){showMore();return}document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));renderPage(p);if(p==='games')gameRender()}
 function showMore(){let choice=prompt('Открыть: 1 — домашние задания, 2 — заметки, 3 — настройки');if(choice==='1')showPage('homework');else if(choice==='2')showPage('notes');else if(choice==='3')openSettings()}
 function dayButtons(id){document.getElementById(id).innerHTML=DAYS.map((d,i)=>`<button class="day ${selectedDay===i?'active':''}" onclick="selectedDay=${i};renderVisible()"><b>${d}</b>${i===selectedDay?'Выбран':''}</button>`).join('')}
 function lessonRows(list,editable=false){if(!list.length)return '<div class="empty">На этот день пары не добавлены</div>';return list.map((x)=>`<div class="lesson" ${editable?`onclick="editLesson('${x.id}')"`:''}><div class="num">${x.number||'•'}</div><div class="lesson-main"><div class="lesson-name">${esc(x.subject)}</div><div class="lesson-time">${esc(x.time||'Время не указано')}</div></div><div class="room">${editable?`<button class="btn danger small" onclick="event.stopPropagation();removeItem('lessons','${x.id}')">×</button>`:esc(x.room||'')}</div></div>`).join('')}
@@ -1056,7 +1078,7 @@ function aiScheduleApply(){
 }
 
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
-render();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=66',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
+(async()=>{await initializeCoreStorage();render()})();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=67',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
 </script>
-<script src="./academy.js?v=66" defer></script></body></html>
+</body></html>
