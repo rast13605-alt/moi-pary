@@ -399,8 +399,8 @@ button::-moz-focus-inner{border:0!important}
 </section>
 <section id="grades" class="page">
  <div class="section-head"><h2>Оценки</h2><div class="actions"><button class="btn secondary" onclick="gradePhotoPick('camera')">📷 Камера</button><button class="btn secondary" onclick="gradePhotoPick('gallery')">🖼 Галерея</button><button class="btn" onclick="editGrade()">＋ Оценка</button></div></div>
- <input id="gradePhotoCamera" type="file" accept="image/*" capture="environment" hidden onchange="gradePhotoAnalyze(this)">
- <input id="gradePhotoGallery" type="file" accept="image/*" hidden onchange="gradePhotoAnalyze(this)">
+ <input id="gradePhotoCamera" type="file" accept="image/*" capture="environment" multiple hidden onchange="gradePhotoAnalyze(this)">
+ <input id="gradePhotoGallery" type="file" accept="image/*" multiple hidden onchange="gradePhotoAnalyze(this)">
  <div class="section-head"><h2>По предметам</h2><div class="actions grade-toolbar"><button class="btn secondary small" id="toggleGradeEdit" type="button" onclick="toggleGradeEditMode()">Изменить</button><button class="btn danger grade-clear-btn" onclick="clearAllGrades()">Очистить все</button></div></div><div class="panel" id="subjectAverages"></div>
 
 </section>
@@ -663,46 +663,50 @@ async function gradePhotoFingerprint(file){
 }
 async function gradePhotoAnalyze(input){
  if(gradePhotoBusy)return;
- const file=input.files&&input.files[0];input.value='';if(!file)return;
- if(!file.type.startsWith('image/'))return alert('Выбери изображение.');
+ const files=Array.from(input.files||[]);input.value='';if(!files.length)return;
+ if(files.some(file=>!file.type.startsWith('image/')))return alert('Выбери только изображения.');
+ if(files.length>10)return alert('За один раз можно выбрать не больше 10 фотографий.');
  gradePhotoBusy=true;
- const status=document.createElement('div');status.className='notice';status.textContent='Распознаю оценки на фотографии…';
+ const status=document.createElement('div');status.className='notice';status.textContent='Подготовка фотографий…';
  const section=document.getElementById('grades');section.querySelector('.section-head').after(status);
  try{
-  const fingerprint=await gradePhotoFingerprint(file);
-  if(data.grades.some(x=>x.photoHash===fingerprint)){status.textContent='Это фото уже импортировано. Повторно оценки не добавлены.';return}
-  const imageData=await aiReadImageFile(file),knownSubjects=subjects();
-  const prompt='Ты распознаёшь оценки из электронного дневника. Верни только JSON вида {"grades":[{"subject":"название предмета","value":5,"date":"YYYY-MM-DD или пустая строка","confidence":"high"}]}. ВАЖНО: если изображение — личная сводная таблица одного ученика, где строки — предметы, а в каждой строке показаны отдельные оценки, распознавай все отдельные оценки этого ученика. Не требуй имени ученика, если на экране уже показана одна персональная таблица. Если это общий журнал с несколькими учениками и невозможно однозначно понять, чьи оценки показаны, не выбирай случайную строку. Для таблицы с колонками «Предмет», далее отдельные оценки, «Ср. балл» и «1 сем»: бери ТОЛЬКО отдельные оценки из ячеек между названием предмета и колонкой «Ср. балл». НЕ импортируй средний балл, итог за семестр, итоговые/расчётные значения, проценты, номера строк и числа из заголовков. Если в строке написано «Нет выставленных оценок» или нет отдельных оценок — пропусти её. Если в одной строке несколько отдельных оценок, создай отдельную запись для каждой оценки, повторив название предмета. Значение каждой оценки — целое число от 1 до 5. Не превращай средний балл вроде 4,5 в отдельную оценку. Если дата не видна, оставь date пустой; отсутствие даты НЕ снижает confidence. Ставь confidence=high, когда название предмета и сама отдельная оценка отчётливо читаются. Не отбрасывай читаемые оценки только потому, что они расположены в таблице или не указана дата. Сопоставляй названия предметов с этим списком, если соответствие очевидно: '+JSON.stringify(knownSubjects)+'. Если название видно частично, сохрани читаемый вариант, не выдумывай полное название. Не добавляй ничего, чего нет на изображении.';
-  const reply=await aiToolRequest(imageData,prompt),fence=String.fromCharCode(96).repeat(3),clean=String(reply).split(fence+'json').join('').split(fence).join('').trim();
-  const start=clean.indexOf('{'),end=clean.lastIndexOf('}');if(start<0||end<=start)throw new Error('ИИ вернул непонятный формат.');
-  const parsed=JSON.parse(clean.slice(start,end+1));
-  const rows=(Array.isArray(parsed.grades)?parsed.grades:[]).filter(x=>x&&String(x.subject||'').trim()&&Number.isInteger(Number(x.value))&&Number(x.value)>=1&&Number(x.value)<=5&&String(x.confidence||'high').toLowerCase()!=='low').slice(0,100);
-  if(!rows.length)throw new Error('Не удалось уверенно определить оценки и их принадлежность. Ничего не добавлено.');
-  gradePhotoShowDraft(rows,fingerprint);status.remove();
+  const knownSubjects=subjects(),allRows=[],fingerprints=[];
+  for(let i=0;i<files.length;i++){
+   const file=files[i];
+   status.textContent='Распознаю фотографию '+(i+1)+' из '+files.length+'…';
+   const fingerprint=await gradePhotoFingerprint(file);
+   if(data.grades.some(x=>x.photoHash===fingerprint)||fingerprints.includes(fingerprint))continue;
+   try{
+    const imageData=await aiReadImageFile(file);
+    const prompt='Ты распознаёшь оценки из электронного дневника. Верни только JSON вида {"grades":[{"subject":"название предмета","value":5,"date":"YYYY-MM-DD или пустая строка","confidence":"high"}]}. ВАЖНО: если изображение — личная сводная таблица одного ученика, где строки — предметы, а в каждой строке показаны отдельные оценки, распознавай все отдельные оценки этого ученика. Не требуй имени ученика, если на экране уже показана одна персональная таблица. Если это общий журнал с несколькими учениками и невозможно однозначно понять, чьи оценки показаны, не выбирай случайную строку. Для таблицы с колонками «Предмет», далее отдельные оценки, «Ср. балл» и «1 сем»: бери ТОЛЬКО отдельные оценки из ячеек между названием предмета и колонкой «Ср. балл». НЕ импортируй средний балл, итог за семестр, итоговые/расчётные значения, проценты, номера строк и числа из заголовков. Если в строке написано «Нет выставленных оценок» или нет отдельных оценок — пропусти её. Если в одной строке несколько отдельных оценок, создай отдельную запись для каждой оценки, повторив название предмета. Значение каждой оценки — целое число от 1 до 5. Не превращай средний балл вроде 4,5 в отдельную оценку. Если дата не видна, оставь date пустой; отсутствие даты НЕ снижает confidence. Ставь confidence=high, когда название предмета и сама отдельная оценка отчётливо читаются. Не отбрасывай читаемые оценки только потому, что они расположены в таблице или не указана дата. Сопоставляй названия предметов с этим списком, если соответствие очевидно: '+JSON.stringify(knownSubjects)+'. Если название видно частично, сохрани читаемый вариант, не выдумывай полное название. Не добавляй ничего, чего нет на изображении.';
+    const reply=await aiToolRequest(imageData,prompt),fence=String.fromCharCode(96).repeat(3),clean=String(reply).split(fence+'json').join('').split(fence).join('').trim();
+    const jsonStart=clean.indexOf('{'),jsonEnd=clean.lastIndexOf('}');if(jsonStart<0||jsonEnd<=jsonStart)throw new Error('ИИ вернул непонятный формат.');
+    const parsed=JSON.parse(clean.slice(jsonStart,jsonEnd+1));
+    const rows=(Array.isArray(parsed.grades)?parsed.grades:[]).filter(x=>x&&String(x.subject||'').trim()&&Number.isInteger(Number(x.value))&&Number(x.value)>=1&&Number(x.value)<=5&&String(x.confidence||'high').toLowerCase()!=='low').slice(0,100);
+    if(rows.length){fingerprints.push(fingerprint);rows.forEach(x=>allRows.push({...x,_photoHash:fingerprint}))}
+   }catch(photoError){console.warn('Не удалось распознать фотографию '+(i+1),photoError)}
+  }
+  if(!allRows.length)throw new Error(fingerprints.length?'На выбранных фотографиях не удалось уверенно найти оценки.':'Все выбранные фотографии уже импортированы.');
+  status.remove();gradePhotoShowDraft(allRows,fingerprints);
  }catch(error){status.textContent=error.message||'Не удалось распознать оценки.'}finally{gradePhotoBusy=false}
 }
-function gradePhotoShowDraft(rows,fingerprint){
+function gradePhotoShowDraft(rows,fingerprints){
  const options=subjects();
- const body='<p class="notice">Проверь предметы, оценки и даты. Каждая отмеченная строка будет добавлена отдельно. Повторный импорт того же файла блокируется.</p><div style="max-height:52vh;overflow:auto">'+rows.map((x,i)=>{
+ const body='<p class="notice">Распознано фотографий: '+fingerprints.length+'. Проверь предметы, оценки и даты. Каждая отмеченная строка будет добавлена отдельно.</p><div style="max-height:52vh;overflow:auto">'+rows.map((x,i)=>{
   const opts=[...new Set([...options,String(x.subject).trim()])].map(v=>'<option value="'+esc(v)+'" '+(v===String(x.subject).trim()?'selected':'')+'>'+esc(v)+'</option>').join('');
-  return '<div class="item" style="display:grid;grid-template-columns:24px minmax(0,1fr) 75px;gap:8px;align-items:center"><input type="checkbox" id="gradePhotoKeep'+i+'" checked><div><select id="gradePhotoSubject'+i+'" style="width:100%;background:#100b19;color:var(--text);border:1px solid #49345e;border-radius:10px;padding:8px">'+opts+'</select><input id="gradePhotoDate'+i+'" type="date" value="'+(/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')?x.date:'')+'" style="width:100%;margin-top:5px;background:#100b19;color:var(--text);border:1px solid #49345e;border-radius:10px;padding:7px"></div><input id="gradePhotoValue'+i+'" type="number" min="1" max="5" step="0.1" value="'+Number(x.value)+'" style="width:75px;background:#100b19;color:var(--text);border:1px solid #49345e;border-radius:10px;padding:9px"></div>';
+  return '<div class="item" style="display:grid;grid-template-columns:24px minmax(0,1fr) 75px;gap:8px;align-items:center"><input type="checkbox" id="gradePhotoKeep'+i+'" checked><div><select id="gradePhotoSubject'+i+'" style="width:100%;background:#100b19;color:var(--text);border:1px solid #49345e;border-radius:10px;padding:8px">'+opts+'</select><input id="gradePhotoDate'+i+'" type="date" value="'+(/^\\d{4}-\\d{2}-\\d{2}$/.test(x.date||'')?x.date:'')+'" style="width:100%;margin-top:5px;background:#100b19;color:var(--text);border:1px solid #49345e;border-radius:10px;padding:7px"></div><input id="gradePhotoValue'+i+'" type="number" min="1" max="5" step="0.1" value="'+Number(x.value)+'" style="width:75px;background:#100b19;color:var(--text);border:1px solid #49345e;border-radius:10px;padding:9px"></div>';
  }).join('')+'</div>';
  modal('Проверка распознанных оценок',body,async()=>{
   const additions=[];
-  rows.forEach((x,i)=>{
-   if(!document.getElementById('gradePhotoKeep'+i).checked)return;
-   const subject=document.getElementById('gradePhotoSubject'+i).value.trim(),value=Number(document.getElementById('gradePhotoValue'+i).value),dateInput=document.getElementById('gradePhotoDate'+i).value,date=dateInput||localDateKey(new Date());
+  for(let i=0;i<rows.length;i++){
+   if(!document.getElementById('gradePhotoKeep'+i).checked)continue;
+   const x=rows[i],subject=document.getElementById('gradePhotoSubject'+i).value.trim(),value=Number(document.getElementById('gradePhotoValue'+i).value),dateInput=document.getElementById('gradePhotoDate'+i).value,date=dateInput||localDateKey(new Date());
    if(!subject||!Number.isInteger(value)||value<1||value>5){alert('Проверь предметы и оценки от 1 до 5.');return}
-   additions.push({id:uid(),subject,value,date,photoDateUnknown:!dateInput,comment:'Добавлено из фотографии',photoHash:fingerprint});
-  });
+   additions.push({id:uid(),subject,value,date,photoDateUnknown:!dateInput,comment:'Добавлено из фотографии',photoHash:x._photoHash});
+  }
   if(!additions.length)return alert('Не выбрано ни одной оценки.');
-  if(data.grades.some(x=>x.photoHash===fingerprint))return alert('Этот файл уже импортирован. Повторно оценки не добавлены.');
-  const importedCounts=new Map();
-  for(const grade of data.grades){if(!grade.photoHash)continue;const key=String(grade.subject||'').trim().toLocaleLowerCase('ru-RU').replace(/\s+/g,' ')+'|'+Number(grade.value)+'|'+(grade.photoDateUnknown?'':String(grade.date||''));importedCounts.set(key,(importedCounts.get(key)||0)+1)}
-  const batchCounts=new Map(),filtered=[];
-  for(const grade of additions){const key=String(grade.subject||'').trim().toLocaleLowerCase('ru-RU').replace(/\s+/g,' ')+'|'+Number(grade.value)+'|'+(grade.photoDateUnknown?'':String(grade.date||''));const count=(batchCounts.get(key)||0)+1;batchCounts.set(key,count);if(count>(importedCounts.get(key)||0))filtered.push(grade)}
-  if(!filtered.length)return alert('Похоже, эти оценки уже были импортированы из другого снимка. Ничего не добавлено.');
-  const previousGrades=data.grades.slice();data.grades=dedupeImportedPhotoGrades([...data.grades,...filtered]);const saveButton=document.getElementById('modalSave');if(saveButton){saveButton.disabled=true;saveButton.textContent='Сохраняю…'}try{await save();closeModal();showPage('grades')}catch(error){data.grades=previousGrades;renderGrades();if(saveButton){saveButton.disabled=false;saveButton.textContent='Повторить сохранение'}}
+  if(additions.some(x=>data.grades.some(g=>g.photoHash===x.photoHash)))return alert('Одна из фотографий уже была импортирована. Закрой окно и выбери только новые снимки.');
+  const previousGrades=data.grades.slice();data.grades=dedupeImportedPhotoGrades([...data.grades,...additions]);const saveButton=document.getElementById('modalSave');if(saveButton){saveButton.disabled=true;saveButton.textContent='Сохраняю…'}try{await save();closeModal();showPage('grades')}catch(error){data.grades=previousGrades;renderGrades();if(saveButton){saveButton.disabled=false;saveButton.textContent='Повторить сохранение'}}
  });
  document.getElementById('modalSave').textContent='Добавить оценки ('+rows.length+')';
 }
