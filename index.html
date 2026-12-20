@@ -407,7 +407,7 @@ button::-moz-focus-inner{border:0!important}
  <div class="section-head"><h2>Оценки</h2><div class="actions"><button class="btn secondary" onclick="gradePhotoPick('camera')">📷 Камера</button><button class="btn secondary" onclick="gradePhotoPick('gallery')">🖼 Галерея</button><button class="btn" onclick="editGrade()">＋ Оценка</button></div></div>
  <input id="gradePhotoCamera" type="file" accept="image/*" capture="environment" hidden onchange="gradePhotoAnalyze(this)">
  <input id="gradePhotoGallery" type="file" accept="image/*" hidden onchange="gradePhotoAnalyze(this)">
- <div class="panel"><div class="tiny">ОБЩИЙ СРЕДНИЙ БАЛЛ</div><div style="font-size:34px;font-weight:800" id="overall">—</div><div class="tiny">Среднее по всем добавленным оценкам с учётом веса</div></div>
+ <div class="panel"><div class="tiny">ОБЩИЙ СРЕДНИЙ БАЛЛ</div><div style="font-size:34px;font-weight:800" id="overall">—</div><div class="tiny">Среднее арифметическое всех добавленных оценок</div></div>
  <div class="section-head"><h2>По предметам</h2></div><div class="panel" id="subjectAverages"></div>
  <div class="section-head"><h2>Все оценки</h2></div><div class="panel" id="gradeList"></div>
 </section>
@@ -470,7 +470,7 @@ let selectedDay=(new Date().getDay()+6)%7;if(selectedDay>4)selectedDay=0;
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmt(n){return n==null?'—':Number(n).toFixed(2).replace(/\.?0+$/,'')}
 function subjects(){return [...new Set([...data.lessons.map(x=>x.subject),...data.grades.map(x=>x.subject),...data.homework.map(x=>x.subject)].filter(Boolean))].sort()}
-function avg(list){let w=list.reduce((s,x)=>s+(Number(x.value)*Number(x.weight||1)),0),d=list.reduce((s,x)=>s+Number(x.weight||1),0);return d?w/d:null}
+function avg(list){return list.length?list.reduce((sum,x)=>sum+Number(x.value),0)/list.length:null}
 function subjectAvg(s){return avg(data.grades.filter(x=>x.subject===s))}
 function allAvg(){return avg(data.grades)}
 
@@ -586,14 +586,14 @@ function gradePhotoShowDraft(rows){
    if(!document.getElementById('gradePhotoKeep'+i).checked)return;
    const subject=document.getElementById('gradePhotoSubject'+i).value.trim(),value=Number(document.getElementById('gradePhotoValue'+i).value),date=document.getElementById('gradePhotoDate'+i).value||localDateKey(new Date());
    if(!subject||!Number.isFinite(value)||value<1||value>5)return alert('Проверь предметы и оценки от 1 до 5.');
-   additions.push({id:uid(),subject,value,date,weight:1,comment:'Добавлено из фотографии'});
+   additions.push({id:uid(),subject,value,date,comment:'Добавлено из фотографии'});
   });
   if(!additions.length)return alert('Не выбрано ни одной оценки.');
   data.grades.push(...additions);closeModal();save();
  });
  document.getElementById('modalSave').textContent='Добавить оценки ('+rows.length+')';
 }
-function editGrade(id){let x=data.grades.find(z=>z.id===id)||{subject:'',value:5,date:localDateKey(new Date()),weight:1,comment:''};modal('Оценка',`${subjectOptions(x.subject)}${field('fvalue','Оценка (1–5)',x.value,'number','min="1" max="5" step="0.1"')}${field('fdate','Дата',x.date,'date')}${field('fweight','Вес оценки',x.weight,'number','min="0.1" max="10" step="0.1')}${field('fcomment','Комментарий',x.comment)}`,()=>{let o={id:x.id||uid(),subject:val('fsubject'),value:+val('fvalue'),date:val('fdate'),weight:+val('fweight')||1,comment:val('fcomment')};if(!o.subject||!o.value||o.value<1||o.value>5)return alert('Проверь предмет и оценку от 1 до 5');if(x.id)data.grades=data.grades.map(z=>z.id===id?o:z);else data.grades.push(o);closeModal();save()})}
+function editGrade(id){let x=data.grades.find(z=>z.id===id)||{subject:'',value:5,date:localDateKey(new Date()),comment:''};modal('Оценка',`${subjectOptions(x.subject)}${field('fvalue','Оценка (1–5)',x.value,'number','min="1" max="5" step="0.1"')}${field('fdate','Дата',x.date,'date')}${field('fcomment','Комментарий',x.comment)}`,()=>{let o={id:x.id||uid(),subject:val('fsubject'),value:+val('fvalue'),date:val('fdate'),comment:val('fcomment')};if(!o.subject||!o.value||o.value<1||o.value>5)return alert('Проверь предмет и оценку от 1 до 5');if(x.id)data.grades=data.grades.map(z=>z.id===id?o:z);else data.grades.push(o);closeModal();save()})}
 function editHomework(id){let x=data.homework.find(z=>z.id===id)||{subject:'',text:'',due:'',done:false};modal('Домашнее задание',`${subjectOptions(x.subject)}<div class="field"><label>Что задать</label><textarea id="ftext">${esc(x.text)}</textarea></div>${field('fdue','Срок сдачи',x.due,'date')}`,()=>{let o={id:x.id||uid(),subject:val('fsubject'),text:val('ftext'),due:val('fdue'),done:x.done};if(!o.subject||!o.text)return alert('Заполни предмет и задание');if(x.id)data.homework=data.homework.map(z=>z.id===id?o:z);else data.homework.push(o);closeModal();save()})}
 function toggleHomework(id){data.homework=data.homework.map(x=>x.id===id?{...x,done:!x.done}:x);save()}
 function editEvent(id){let x=data.events.find(z=>z.id===id)||{title:'',date:localDateKey(new Date()),subject:'',description:''};modal('Событие',`${field('ftitle','Название',x.title)}${field('fdate','Дата',x.date,'date')}${subjectOptions(x.subject)}<div class="field"><label>Описание</label><textarea id="fdescription">${esc(x.description||'')}</textarea></div>`,()=>{let o={id:x.id||uid(),title:val('ftitle'),date:val('fdate'),subject:val('fsubject'),description:val('fdescription')};if(!o.title||!o.date)return alert('Укажи название и дату');if(x.id)data.events=data.events.map(z=>z.id===id?o:z);else data.events.push(o);closeModal();save()})}
@@ -611,7 +611,7 @@ function validateBackup(parsed){
  const candidate=fresh();
  const normalize=(key,mapper)=>{const seen=new Set();candidate[key]=parsed[key].map((item,index)=>{if(!item||typeof item!=='object'||Array.isArray(item))throw new Error('Повреждена запись '+(index+1)+' в разделе «'+key+'»');if(!backupId(item.id)||seen.has(item.id))throw new Error('Некорректный или повторяющийся ID в разделе «'+key+'»');seen.add(item.id);return mapper(item)})};
  normalize('lessons',x=>{if(!Number.isInteger(x.day)||x.day<0||x.day>4||!Number.isInteger(x.number)||x.number<1||x.number>7||!backupText(x.subject))throw new Error('Проверь пары в резервной копии');return{id:x.id,day:x.day,number:x.number,subject:x.subject,time:LESSON_TIMES[x.number-1]}});
- normalize('grades',x=>{const value=Number(x.value),weight=Number(x.weight??1);if(!backupText(x.subject)||!Number.isFinite(value)||value<1||value>5||!Number.isFinite(weight)||weight<0.1||weight>10||!backupDate(x.date))throw new Error('Проверь оценки в резервной копии');return{id:x.id,subject:x.subject,value,date:x.date,weight,comment:backupText(x.comment,true)?(x.comment||''):''}});
+ normalize('grades',x=>{const value=Number(x.value);if(!backupText(x.subject)||!Number.isFinite(value)||value<1||value>5||!backupDate(x.date))throw new Error('Проверь оценки в резервной копии');return{id:x.id,subject:x.subject,value,date:x.date,comment:backupText(x.comment,true)?(x.comment||''):''}});
  normalize('homework',x=>{if(!backupText(x.subject)||!backupText(x.text)||!backupDate(x.due,true)||(x.done!==undefined&&typeof x.done!=='boolean'))throw new Error('Проверь домашние задания в резервной копии');return{id:x.id,subject:x.subject,text:x.text,due:x.due||'',done:!!x.done}});
  normalize('events',x=>{if(!backupText(x.title)||!backupDate(x.date)||!backupText(x.subject,true)||!backupText(x.description,true))throw new Error('Проверь события в резервной копии');return{id:x.id,title:x.title,date:x.date,subject:x.subject||'',description:x.description||''}});
  normalize('notes',x=>{if(!backupText(x.title)||!backupText(x.text))throw new Error('Проверь заметки в резервной копии');return{id:x.id,title:x.title,text:x.text}});
