@@ -301,6 +301,24 @@ nav.neon-round-nav button:active{transform:scale(.96)}
  -ms-overflow-style:none;
 }
 .ai-composer textarea::-webkit-scrollbar{display:none}
+
+/* AI input: override the app-wide focus ring on Android/mobile browsers */
+#aiInput,
+#aiInput:focus,
+#aiInput:focus-visible,
+.ai-composer #aiInput,
+.ai-composer #aiInput:focus,
+.ai-composer #aiInput:focus-visible{
+ border:0!important;
+ outline:0!important;
+ outline-width:0!important;
+ box-shadow:none!important;
+ -webkit-appearance:none!important;
+ appearance:none!important;
+ background:transparent!important;
+}
+#aiInput{resize:none!important;overflow-y:hidden!important;scrollbar-width:none!important;-ms-overflow-style:none!important;-webkit-tap-highlight-color:transparent}
+#aiInput::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 </style>
 <script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
@@ -809,6 +827,6 @@ function aiScheduleApply(){
 
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
 render();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=48',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=49',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
 </script>
-<script src="./academy.js?v=48" defer></script></body></html>
+<script src="./academy.js?v=49" defer></script></body></html>
