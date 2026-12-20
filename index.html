@@ -689,9 +689,9 @@ function gradePhotoShowDraft(rows,fingerprint){
   const additions=[];
   rows.forEach((x,i)=>{
    if(!document.getElementById('gradePhotoKeep'+i).checked)return;
-   const subject=document.getElementById('gradePhotoSubject'+i).value.trim(),value=Number(document.getElementById('gradePhotoValue'+i).value),date=document.getElementById('gradePhotoDate'+i).value||localDateKey(new Date());
-   if(!subject||!Number.isFinite(value)||value<1||value>5)return alert('Проверь предметы и оценки от 1 до 5.');
-   additions.push({id:uid(),subject,value,date,photoDateUnknown:!sourceDate,comment:'Добавлено из фотографии',photoHash:fingerprint});
+   const subject=document.getElementById('gradePhotoSubject'+i).value.trim(),value=Number(document.getElementById('gradePhotoValue'+i).value),dateInput=document.getElementById('gradePhotoDate'+i).value,date=dateInput||localDateKey(new Date());
+   if(!subject||!Number.isInteger(value)||value<1||value>5){alert('Проверь предметы и оценки от 1 до 5.');return}
+   additions.push({id:uid(),subject,value,date,photoDateUnknown:!dateInput,comment:'Добавлено из фотографии',photoHash:fingerprint});
   });
   if(!additions.length)return alert('Не выбрано ни одной оценки.');
   if(data.grades.some(x=>x.photoHash===fingerprint))return alert('Этот файл уже импортирован. Повторно оценки не добавлены.');
