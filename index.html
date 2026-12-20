@@ -265,10 +265,22 @@ nav.neon-round-nav button:active{transform:scale(.96)}
 }
 :focus-visible{outline:2px solid #c69aff!important;outline-offset:3px}
 
-/* Mobile button focus: remove the browser's blue tap/focus square */
-button{-webkit-tap-highlight-color:transparent}
-button:focus:not(:focus-visible){outline:none!important}
-button:focus-visible{outline:2px solid #c69aff!important;outline-offset:3px}
+/* Remove browser/Android blue focus rectangles from tappable controls */
+button,
+button:focus,
+button:focus-visible,
+button:active,
+[role="button"],
+[role="button"]:focus,
+[role="button"]:focus-visible,
+a:focus,
+a:focus-visible{
+  -webkit-tap-highlight-color:transparent!important;
+  outline:none!important;
+  outline-color:transparent!important;
+}
+button::-moz-focus-inner{border:0!important}
+
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
@@ -838,6 +850,6 @@ function aiScheduleApply(){
 
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
 render();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=51',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=52',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
 </script>
-<script src="./academy.js?v=51" defer></script></body></html>
+<script src="./academy.js?v=52" defer></script></body></html>
