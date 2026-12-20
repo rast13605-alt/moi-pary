@@ -633,7 +633,7 @@ function gradePhotoShowDraft(rows){
   const opts=[...new Set([...options,String(x.subject).trim()])].map(v=>'<option value="'+esc(v)+'" '+(v===String(x.subject).trim()?'selected':'')+'>'+esc(v)+'</option>').join('');
   return '<div class="item" style="display:grid;grid-template-columns:24px minmax(0,1fr) 75px;gap:8px;align-items:center"><input type="checkbox" id="gradePhotoKeep'+i+'" checked><div><select id="gradePhotoSubject'+i+'" style="width:100%;background:#100b19;color:var(--text);border:1px solid #49345e;border-radius:10px;padding:8px">'+opts+'</select><input id="gradePhotoDate'+i+'" type="date" value="'+(/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')?x.date:'')+'" style="width:100%;margin-top:5px;background:#100b19;color:var(--text);border:1px solid #49345e;border-radius:10px;padding:7px"></div><input id="gradePhotoValue'+i+'" type="number" min="1" max="5" step="0.1" value="'+Number(x.value)+'" style="width:75px;background:#100b19;color:var(--text);border:1px solid #49345e;border-radius:10px;padding:9px"></div>';
  }).join('')+'</div>';
- modal('Проверка распознанных оценок',body,()=>{
+ modal('Проверка распознанных оценок',body,async()=>{
   const additions=[];
   rows.forEach((x,i)=>{
    if(!document.getElementById('gradePhotoKeep'+i).checked)return;
@@ -642,7 +642,7 @@ function gradePhotoShowDraft(rows){
    additions.push({id:uid(),subject,value,date,comment:'Добавлено из фотографии'});
   });
   if(!additions.length)return alert('Не выбрано ни одной оценки.');
-  data.grades.push(...additions);closeModal();save();
+  const previousGrades=data.grades.slice();data.grades.push(...additions);const saveButton=document.getElementById('modalSave');if(saveButton){saveButton.disabled=true;saveButton.textContent='Сохраняю…'}try{await save();closeModal();showPage('grades')}catch(error){data.grades=previousGrades;renderGrades();if(saveButton){saveButton.disabled=false;saveButton.textContent='Повторить сохранение'}}
  });
  document.getElementById('modalSave').textContent='Добавить оценки ('+rows.length+')';
 }
@@ -1093,6 +1093,6 @@ function aiScheduleApply(){
 
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
 (async()=>{await initializeCoreStorage();showPage('home');render()})();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=72',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=73',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
 </script>
 </body></html>
