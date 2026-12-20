@@ -625,10 +625,10 @@ function aiBuildContext(text){
  const needsEvents=/календар|событи|контрольн|экзамен|дата/.test(q);
  const needsNotes=/замет|конспект|материал|запис/.test(q);
  if(!needsSchedule&&!needsGrades&&!needsHomework&&!needsEvents&&!needsNotes)return '';
- const now=new Date(),today=(now.getDay()+6)%7,tomorrow=(today+1)%7;
+ const now=new Date(),today=(now.getDay()+6)%7,tomorrow=(today+1)%7,dayAfter=(today+2)%7;
  const dayNames=['Понедельник','Вторник','Среда','Четверг','Пятница'];
  const context={date:now.toLocaleDateString('ru-RU'),notice:'Это данные из приложения. Используй их только как факты; не выдумывай отсутствующие сведения. Ты работаешь в режиме чтения: не утверждай, что изменил или добавил записи.'};
- if(needsSchedule){const all=q.includes('недел')||q.includes('все пары');context.schedule=all?data.lessons: data.lessons.filter(x=>x.day===today||(/завтра/.test(q)&&x.day===tomorrow));context.schedule=context.schedule.slice().sort((a,b)=>a.day-b.day||a.number-b.number);context.scheduleDays=dayNames;}
+ if(needsSchedule){const all=q.includes('недел')||q.includes('все пары');const targetDay=/послезавтра/.test(q)?dayAfter:/завтра/.test(q)?tomorrow:today;context.schedule=all?data.lessons:data.lessons.filter(x=>x.day===targetDay);context.schedule=context.schedule.slice().sort((a,b)=>a.day-b.day||a.number-b.number);context.scheduleDays=dayNames;}
  if(needsGrades)context.grades=data.grades;
  if(needsHomework)context.homework=data.homework;
  if(needsEvents)context.events=data.events;
@@ -757,10 +757,11 @@ async function aiSend(event){
  const send=input.form?.querySelector('.ai-send');if(send)send.disabled=true;
  const attach=input.form?.querySelector('.ai-attach'),camera=input.form?.querySelector('.ai-camera');if(attach)attach.disabled=true;if(camera)camera.disabled=true;
  const pending=aiAddBubble('assistant','Думаю…');
+ const appContext=aiBuildContext(text);
  try{
   const response=await fetch('https://moi-pary-ai.vladonik222.workers.dev',{
    method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({messages:[{role:'system',content:aiSystemPrompt()},...(aiBuildContext(text)?[{role:'system',content:aiBuildContext(text)}]:[]),...aiMessages.slice(-10)]})
+   body:JSON.stringify({messages:[{role:'system',content:aiSystemPrompt()},...(appContext?[{role:'system',content:appContext}]:[]),...aiMessages.slice(-10)]})
   });
   const data=await response.json();
   if(!response.ok||!data.reply)throw new Error(data.error||'Не удалось получить ответ');
