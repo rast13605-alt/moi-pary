@@ -450,6 +450,24 @@ button::-moz-focus-inner{border:0!important}
 </nav>
 <div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()"><div class="modal"><div id="modalContent"></div></div></div>
 <script>
+const GRADE_PHOTO_IDENTITY_KEY='moiParyGradePhotoIdentity';
+function gradePhotoGetIdentity(){
+ const prefix='#grade-identity=';
+ if(location.hash.startsWith(prefix)){
+  try{
+   const value=JSON.parse(decodeURIComponent(location.hash.slice(prefix.length)));
+   if(value&&typeof value.fullName==='string'&&value.fullName.trim()&&Number.isInteger(Number(value.listNumber))&&Number(value.listNumber)>0){
+    localStorage.setItem(GRADE_PHOTO_IDENTITY_KEY,JSON.stringify({fullName:value.fullName.trim(),listNumber:Number(value.listNumber)}));
+   }
+  }catch(error){console.warn('Grade identity setup link could not be read',error)}
+  try{history.replaceState(null,document.title,location.pathname+location.search)}catch(error){}
+ }
+ try{
+  const value=JSON.parse(localStorage.getItem(GRADE_PHOTO_IDENTITY_KEY)||'null');
+  return value&&typeof value.fullName==='string'&&Number.isInteger(Number(value.listNumber))?{fullName:value.fullName,listNumber:Number(value.listNumber)}:null;
+ }catch(error){return null}
+}
+const gradePhotoIdentity=gradePhotoGetIdentity();
 const DAYS=['Пн','Вт','Ср','Чт','Пт'];
 const LESSON_TIMES=['08:30–10:00','10:15–11:00 / 11:45–12:30','12:40–14:10','14:20–15:50','16:10–17:40','17:45–19:15','19:20–20:50'];
 const COLORS=['#9b69ff','#3992ff','#37b56c','#e34aa6','#e6a23c','#4bc2c8'];
@@ -670,7 +688,7 @@ async function gradePhotoAnalyze(input){
  const status=document.createElement('div');status.className='notice';status.textContent='Подготовка фотографий…';
  const section=document.getElementById('grades');section.querySelector('.section-head').after(status);
  try{
-  const knownSubjects=subjects(),allRows=[],fingerprints=[];
+  const knownSubjects=subjects(),allRows=[],fingerprints=[];let identityNotFound=false;
   for(let i=0;i<files.length;i++){
    const file=files[i];
    status.textContent='Распознаю фотографию '+(i+1)+' из '+files.length+'…';
@@ -678,15 +696,17 @@ async function gradePhotoAnalyze(input){
    if(data.grades.some(x=>x.photoHash===fingerprint)||fingerprints.includes(fingerprint))continue;
    try{
     const imageData=await aiReadImageFile(file);
-    const prompt='Ты распознаёшь оценки из электронного дневника. Верни только JSON вида {"grades":[{"subject":"название предмета","value":5,"date":"YYYY-MM-DD или пустая строка","confidence":"high"}]}. ВАЖНО: если изображение — личная сводная таблица одного ученика, где строки — предметы, а в каждой строке показаны отдельные оценки, распознавай все отдельные оценки этого ученика. Не требуй имени ученика, если на экране уже показана одна персональная таблица. Если это общий журнал с несколькими учениками и невозможно однозначно понять, чьи оценки показаны, не выбирай случайную строку. Для таблицы с колонками «Предмет», далее отдельные оценки, «Ср. балл» и «1 сем»: бери ТОЛЬКО отдельные оценки из ячеек между названием предмета и колонкой «Ср. балл». НЕ импортируй средний балл, итог за семестр, итоговые/расчётные значения, проценты, номера строк и числа из заголовков. Если в строке написано «Нет выставленных оценок» или нет отдельных оценок — пропусти её. Если в одной строке несколько отдельных оценок, создай отдельную запись для каждой оценки, повторив название предмета. Значение каждой оценки — целое число от 1 до 5. Не превращай средний балл вроде 4,5 в отдельную оценку. Если дата не видна, оставь date пустой; отсутствие даты НЕ снижает confidence. Ставь confidence=high, когда название предмета и сама отдельная оценка отчётливо читаются. Не отбрасывай читаемые оценки только потому, что они расположены в таблице или не указана дата. Сопоставляй названия предметов с этим списком, если соответствие очевидно: '+JSON.stringify(knownSubjects)+'. Если название видно частично, сохрани читаемый вариант, не выдумывай полное название. Не добавляй ничего, чего нет на изображении.';
+    const identityInstruction=gradePhotoIdentity?' УЧЕНИК, ЧЬИ ОЦЕНКИ НУЖНО ИЗВЛЕЧЬ: ФИО «'+gradePhotoIdentity.fullName+'», номер по списку '+gradePhotoIdentity.listNumber+'. Если это общий журнал с несколькими учениками, найди именно строку/запись с точным ФИО; если ФИО на фото не показано, используй номер по списку '+gradePhotoIdentity.listNumber+'. Если одновременно видны ФИО и номер, и они указывают на разных учеников, НЕ выбирай никого. Игнорируй все остальные строки и учеников. Если на фото личная сводная таблица только одного ученика (без других учеников), можно считать её персональной. В JSON обязательно добавь identityMatched:true только если нужный ученик определён однозначно; иначе identityMatched:false и grades:[].':'';
+    const prompt='Ты распознаёшь оценки из электронного дневника. Верни только JSON вида {"identityMatched":true,"grades":[{"subject":"название предмета","value":5,"date":"YYYY-MM-DD или пустая строка","confidence":"high"}]}. Если identityMatched:false, grades должен быть пустым массивом. ВАЖНО: если изображение — личная сводная таблица одного ученика, где строки — предметы, а в каждой строке показаны отдельные оценки, распознавай все отдельные оценки этого ученика. Не требуй имени ученика, если на экране уже показана одна персональная таблица. Если это общий журнал с несколькими учениками и невозможно однозначно понять, чьи оценки показаны, не выбирай случайную строку. Для таблицы с колонками «Предмет», далее отдельные оценки, «Ср. балл» и «1 сем»: бери ТОЛЬКО отдельные оценки из ячеек между названием предмета и колонкой «Ср. балл». НЕ импортируй средний балл, итог за семестр, итоговые/расчётные значения, проценты, номера строк и числа из заголовков. Если в строке написано «Нет выставленных оценок» или нет отдельных оценок — пропусти её. Если в одной строке несколько отдельных оценок, создай отдельную запись для каждой оценки, повторив название предмета. Значение каждой оценки — целое число от 1 до 5. Не превращай средний балл вроде 4,5 в отдельную оценку. Если дата не видна, оставь date пустой; отсутствие даты НЕ снижает confidence. Ставь confidence=high, когда название предмета и сама отдельная оценка отчётливо читаются. Не отбрасывай читаемые оценки только потому, что они расположены в таблице или не указана дата. Сопоставляй названия предметов с этим списком, если соответствие очевидно: '+JSON.stringify(knownSubjects)+'. Если название видно частично, сохрани читаемый вариант, не выдумывай полное название. Не добавляй ничего, чего нет на изображении.'+identityInstruction;
     const reply=await aiToolRequest(imageData,prompt),fence=String.fromCharCode(96).repeat(3),clean=String(reply).split(fence+'json').join('').split(fence).join('').trim();
     const jsonStart=clean.indexOf('{'),jsonEnd=clean.lastIndexOf('}');if(jsonStart<0||jsonEnd<=jsonStart)throw new Error('ИИ вернул непонятный формат.');
     const parsed=JSON.parse(clean.slice(jsonStart,jsonEnd+1));
+    if(gradePhotoIdentity&&parsed.identityMatched!==true){identityNotFound=true;continue}
     const rows=(Array.isArray(parsed.grades)?parsed.grades:[]).filter(x=>x&&String(x.subject||'').trim()&&Number.isInteger(Number(x.value))&&Number(x.value)>=1&&Number(x.value)<=5&&String(x.confidence||'high').toLowerCase()!=='low').slice(0,100);
     if(rows.length){fingerprints.push(fingerprint);rows.forEach(x=>allRows.push({...x,_photoHash:fingerprint}))}
    }catch(photoError){console.warn('Не удалось распознать фотографию '+(i+1),photoError)}
   }
-  if(!allRows.length)throw new Error(fingerprints.length?'На выбранных фотографиях не удалось уверенно найти оценки.':'Все выбранные фотографии уже импортированы.');
+  if(!allRows.length)throw new Error(identityNotFound?'Не удалось однозначно найти твою строку. Проверь, что на фото видны ФИО или номер по списку 26.':'На выбранных фотографиях не удалось уверенно найти оценки.');
   status.remove();gradePhotoShowDraft(allRows,fingerprints);
  }catch(error){status.textContent=error.message||'Не удалось распознать оценки.'}finally{gradePhotoBusy=false}
 }
@@ -1168,6 +1188,6 @@ function aiScheduleApply(){
 
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
 (async()=>{await initializeCoreStorage();showPage('home');render()})();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=79',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=80',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
 </script>
 </body></html>
