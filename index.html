@@ -956,11 +956,39 @@ function aiReadImageFile(file){
  return new Promise((resolve,reject)=>{
   if(!file||!file.type.startsWith('image/'))return reject(new Error('Выбери изображение.'));
   if(file.size>15*1024*1024)return reject(new Error('Фото больше 15 МБ. Выбери снимок поменьше.'));
-  const reader=new FileReader();reader.onerror=()=>reject(new Error('Не удалось прочитать фото.'));
-  reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error('Не удалось открыть фото.'));
-   img.onload=()=>{const max=1600,scale=Math.min(1,max/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',.9))};
-   img.src=reader.result;
-  };reader.readAsDataURL(file);
+  const objectUrl=URL.createObjectURL(file),img=new Image();
+  img.onerror=()=>{URL.revokeObjectURL(objectUrl);reject(new Error('Не удалось открыть фото.'))};
+  img.onload=async()=>{
+   URL.revokeObjectURL(objectUrl);
+   try{
+    const maxSide=1600,targetBytes=1.5*1024*1024;
+    let scale=Math.min(1,maxSide/Math.max(img.width,img.height)),bestBlob=null;
+    for(let resize=0;resize<4;resize++){
+     const canvas=document.createElement('canvas');
+     canvas.width=Math.max(1,Math.round(img.width*scale));
+     canvas.height=Math.max(1,Math.round(img.height*scale));
+     const ctx=canvas.getContext('2d',{alpha:false});
+     if(!ctx)throw new Error('Не удалось подготовить фото.');
+     ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+     ctx.drawImage(img,0,0,canvas.width,canvas.height);
+     for(const quality of [.9,.84,.78]){
+      const blob=await new Promise(done=>canvas.toBlob(done,'image/jpeg',quality));
+      if(!blob)throw new Error('Не удалось сжать фото.');
+      if(!bestBlob||blob.size<bestBlob.size)bestBlob=blob;
+      if(blob.size<=targetBytes){bestBlob=blob;break}
+     }
+     canvas.width=canvas.height=1;
+     if(bestBlob&&bestBlob.size<=targetBytes)break;
+     scale*=.88;
+    }
+    if(!bestBlob)throw new Error('Не удалось подготовить фото.');
+    const reader=new FileReader();
+    reader.onerror=()=>reject(new Error('Не удалось прочитать подготовленное фото.'));
+    reader.onload=()=>resolve(reader.result);
+    reader.readAsDataURL(bestBlob);
+   }catch(error){reject(error)}
+  };
+  img.src=objectUrl;
  });
 }
 function aiReadNotesSegments(file){
@@ -1188,6 +1216,6 @@ function aiScheduleApply(){
 
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
 (async()=>{await initializeCoreStorage();showPage('home');render()})();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=81',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=82',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
 </script>
 </body></html>
