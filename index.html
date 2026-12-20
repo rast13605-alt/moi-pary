@@ -464,7 +464,25 @@ const COLORS=['#9b69ff','#3992ff','#37b56c','#e34aa6','#e6a23c','#4bc2c8'];
 let data=load();
 function fresh(){return {lessons:[],grades:[],homework:[],events:[],notes:[],exceptions:[]}}
 function load(){try{const old=JSON.parse(localStorage.getItem('moi_pary_v1')||'{}');const d=Object.assign(fresh(),old);if(!Array.isArray(d.exceptions))d.exceptions=[];if(Array.isArray(d.grades))d.grades=d.grades.map(x=>{const g={...x};delete g.weight;delete g.gradeWeight;delete g.coefficient;return g});if(Array.isArray(d.lessons))d.lessons=d.lessons.map(x=>({...x,time:(Number(x.number)>=1&&Number(x.number)<=7)?LESSON_TIMES[Number(x.number)-1]:(x.time||'')}));return d}catch(e){return fresh()}}
-function save(){try{localStorage.setItem('moi_pary_v1',JSON.stringify(data));renderVisible()}catch(e){alert('Не удалось сохранить данные. Экспортируй резервную копию и освободи место в браузере.')}}
+function save(){
+ const payload=JSON.stringify(data);
+ try{localStorage.setItem('moi_pary_v1',payload);renderVisible();return true}
+ catch(firstError){
+  // Free space only in optional AI history; never touch lessons, grades, homework, events or notes.
+  const trim=(key,keep)=>{
+   try{const items=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(items))localStorage.setItem(key,JSON.stringify(items.slice(0,keep)))}catch(error){}
+  };
+  trim('moi_pary_ai_history_v1',3);
+  trim('moiParySavedAiAnswers',10);
+  trim('moiParyAiNotes',5);
+  try{localStorage.setItem('moi_pary_v1',payload);renderVisible();return true}
+  catch(secondError){
+   console.error('Main app data could not be saved',secondError);
+   alert('В браузере закончилось место даже после очистки старой истории ИИ. Текущие оценки пока остаются на экране, но не закрывай страницу. Сначала скачай резервную копию в Настройках.');
+   return false;
+  }
+ }
+}
 let selectedDay=(new Date().getDay()+6)%7;if(selectedDay>4)selectedDay=0;
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmt(n){return n==null?'—':Number(n).toFixed(2).replace(/\.?0+$/,'')}
@@ -1039,6 +1057,6 @@ function aiScheduleApply(){
 
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
 render();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=64',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=65',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
 </script>
-<script src="./academy.js?v=64" defer></script></body></html>
+<script src="./academy.js?v=65" defer></script></body></html>
