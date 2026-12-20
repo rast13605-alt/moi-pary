@@ -371,7 +371,7 @@ button::-moz-focus-inner{border:0!important}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
-body.storage-loading main,body.storage-loading .neon-round-nav{pointer-events:none;opacity:.55}</style>
+</style>
 <script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 </head>
@@ -1078,7 +1078,7 @@ function aiScheduleApply(){
 }
 
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
-document.body.classList.add('storage-loading');(async()=>{await initializeCoreStorage();render();document.body.classList.remove('storage-loading')})();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=68',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
+(async()=>{await initializeCoreStorage();render()})();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=69',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
 </script>
 </body></html>
