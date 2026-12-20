@@ -400,7 +400,7 @@ button::-moz-focus-inner{border:0!important}
 </section>
 <section id="schedule" class="page">
  <div class="section-head"><h2>Расписание</h2><button class="btn" onclick="editLesson()">＋ Пара</button></div>
- <div class="days" id="scheduleDays"></div><div class="panel" id="scheduleList"></div><div class="panel" style="margin-top:12px"><div class="row"><b>✦ Расписание по фотографии</b><span class="pill">ИИ</span></div><p class="tiny">Сфотографируй бумажное расписание — ИИ распознает дни, предметы и номера пар. Перед сохранением покажем результат для проверки.</p><input id="aiSchedulePhoto" type="file" accept="image/*" capture="environment" hidden onchange="aiParseSchedulePhoto(event)"><div class="actions"><button class="btn" type="button" onclick="document.getElementById('aiSchedulePhoto').click()">📷 Сфотографировать расписание</button><button class="btn secondary" type="button" onclick="document.getElementById('aiScheduleGallery').click()">Из галереи</button><input id="aiScheduleGallery" type="file" accept="image/*" hidden onchange="aiParseSchedulePhoto(event)"></div><div id="aiScheduleStatus" class="notice" aria-live="polite"></div></div><div class="section-head"><h2>Изменения на дату</h2></div><div class="panel"><div class="field"><label>Выбрать дату</label><input id="exceptionDate" type="date"></div><div class="actions"><button class="btn" onclick="editException()">＋ Замена / отмена пары</button></div><div id="exceptionList"></div><p class="notice">Изменения действуют только на выбранную дату и не меняют основное расписание.</p></div>
+ <div class="days" id="scheduleDays"></div><div class="panel" id="scheduleList"></div><div class="panel" style="margin-top:12px"><div class="row"><b>✦ Добавить расписание с ИИ</b><span class="pill">ИИ</span></div><p class="tiny">Можно написать пары текстом или отправить фото. На фотографии ИИ будет искать только группу З-48 и игнорировать остальные группы. Перед сохранением покажем распознанные пары.</p><div class="field"><label for="aiScheduleText">Ввод текстом</label><textarea id="aiScheduleText" rows="4" placeholder="Понедельник:\n1. Математика\n2. Физика\n3. История\n4. Английский"></textarea></div><div class="actions"><button class="btn" type="button" onclick="aiParseScheduleText()">✦ Распознать текст</button></div><div class="tiny" style="margin:10px 0 6px">Или отправь фотографию расписания:</div><input id="aiSchedulePhoto" type="file" accept="image/*" capture="environment" hidden onchange="aiParseSchedulePhoto(event)"><div class="actions"><button class="btn" type="button" onclick="document.getElementById('aiSchedulePhoto').click()">📷 Сфотографировать</button><button class="btn secondary" type="button" onclick="document.getElementById('aiScheduleGallery').click()">Из галереи</button><input id="aiScheduleGallery" type="file" accept="image/*" hidden onchange="aiParseSchedulePhoto(event)"></div><div id="aiScheduleStatus" class="notice" aria-live="polite"></div></div><div class="section-head"><h2>Изменения на дату</h2></div><div class="panel"><div class="field"><label>Выбрать дату</label><input id="exceptionDate" type="date"></div><div class="actions"><button class="btn" onclick="editException()">＋ Замена / отмена пары</button></div><div id="exceptionList"></div><p class="notice">Изменения действуют только на выбранную дату и не меняют основное расписание.</p></div>
  <p class="notice">Нажми на пару, чтобы изменить её. Расписание сохраняется на этом устройстве.</p>
 </section>
 <section id="grades" class="page">
@@ -881,25 +881,56 @@ function aiOpenTool(type){
  picker.addEventListener('change',showFile);gallery.addEventListener('change',showFile);
  document.getElementById('modalSave').textContent='Проверить с ИИ';
 }
+function aiScheduleNormalizeGroup(value){
+ let label=String(value||'').toUpperCase().replaceAll(' ','').replaceAll('-','').replaceAll('–','').replaceAll('—','');
+ if(label.startsWith('Z'))label='З'+label.slice(1);
+ return label;
+}
+function aiScheduleShowDraft(source){
+ if(!aiScheduleDraft.length)throw new Error('Не удалось распознать пары. Проверь данные и попробуй ещё раз.');
+ const rows=aiScheduleDraft.map(x=>'<tr><td>'+DAYS[x.day]+'</td><td>'+x.number+'</td><td>'+esc(x.subject)+'</td></tr>').join('');
+ modal('Проверь распознанное расписание','<p class="muted">'+(source==='photo'?'ИИ нашёл группу З-48. ':'')+'Распознано '+aiScheduleDraft.length+' пар. Проверь дни и названия перед добавлением.</p><div style="max-height:48vh;overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>День</th><th>№</th><th>Предмет</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="notice">Пары с совпадающими днём и номером будут заменены. Остальные пары и изменения на даты сохранятся.</p>',()=>aiScheduleApply());
+}
+function aiScheduleReadLessons(parsed){
+ const dayMap={'Пн':0,'Вт':1,'Ср':2,'Чт':3,'Пт':4,'Понедельник':0,'Вторник':1,'Среда':2,'Четверг':3,'Пятница':4};
+ return (Array.isArray(parsed.lessons)?parsed.lessons:[]).map(x=>({day:dayMap[x.day]??selectedDay,number:Number(x.number),subject:String(x.subject||'').trim()})).filter(x=>Number.isInteger(x.day)&&x.day>=0&&x.day<=4&&Number.isInteger(x.number)&&x.number>=1&&x.number<=7&&x.subject).slice(0,35);
+}
+function aiScheduleParseJson(reply){
+ const fence=String.fromCharCode(96).repeat(3);
+ const clean=String(reply||'').split(fence+'json').join('').split(fence).join('').trim();
+ const start=clean.indexOf('{'),end=clean.lastIndexOf('}');
+ if(start<0||end<=start)throw new Error('ИИ вернул непонятный формат. Попробуй ещё раз.');
+ return JSON.parse(clean.slice(start,end+1));
+}
+async function aiParseScheduleText(){
+ const field=document.getElementById('aiScheduleText'),status=document.getElementById('aiScheduleStatus');
+ const textValue=field?field.value.trim():'';
+ if(!textValue){status.textContent='Сначала напиши пары.';return;}
+ status.textContent='Распознаю текст…';
+ try{
+  const selectedDayName=DAYS[selectedDay]||'Пн';
+  const prompt='Преобразуй пользовательское описание расписания в JSON. Верни ТОЛЬКО JSON без Markdown строго такого вида: {"lessons":[{"day":"Пн","number":1,"subject":"Название предмета"}]}. Допустимые day: "Пн","Вт","Ср","Чт","Пт"; number — целое от 1 до 7. Если день нигде не указан, используй выбранный пользователем день "'+selectedDayName+'". Если день указан для блока, примени его ко всем парам в этом блоке. Понимай форматы "1. Математика", "1 пара — Математика", "1) Математика", а также перечисление нескольких дней. Если предмет относится к нескольким номерам пар, создай отдельную запись для каждого номера. Не додумывай отсутствующие предметы, дни или номера. Не добавляй преподавателей и кабинеты в subject. Если пары нельзя разобрать, верни {"lessons":[]}.\n\nТекст пользователя:\n'+textValue;
+  const reply=await aiNotesTextRequest(prompt),parsed=aiScheduleParseJson(reply);
+  aiScheduleDraft=aiScheduleReadLessons(parsed);
+  aiScheduleShowDraft('text');
+  status.textContent='Текст распознан. Проверь таблицу перед сохранением.';
+ }catch(error){aiScheduleDraft=[];status.textContent=error.message||'Не удалось распознать текст.';}
+}
 async function aiParseSchedulePhoto(event){
  const file=event.target.files&&event.target.files[0];event.target.value='';
  if(!file)return;
- const status=document.getElementById('aiScheduleStatus');status.textContent='Обрабатываю фотографию…';
+ const status=document.getElementById('aiScheduleStatus');status.textContent='Ищу на фото группу З-48…';
  try{
   const imageData=await aiReadImageFile(file);
   const selectedDayName=DAYS[selectedDay]||'Пн';
-  const prompt='Распознай расписание занятий на фото. Верни ТОЛЬКО корректный JSON без Markdown и пояснений строго такого вида: {"lessons":[{"day":"Пн","number":1,"subject":"Название предмета"}]}. Допустимые значения day: "Пн","Вт","Ср","Чт","Пт". number — одно целое число от 1 до 7. ВАЖНО: если на фото виден только фрагмент таблицы и день недели не указан, используй выбранный пользователем день "'+selectedDayName+'". Если в ячейке номера указано несколько пар через запятую (например "1,2" или "3,4"), создай отдельную запись для КАЖДОГО номера, повторив предмет. В названии предмета оставляй только предмет, не добавляй фамилию преподавателя, кабинет или аудиторию. Не путай номера пар с номерами кабинетов. Включай только явно читаемые предметы и номера пар. Не придумывай пропущенные данные. Если расписание не распознано, верни {"lessons":[]} .';
-  const reply=await aiToolRequest(imageData,prompt);
-  const clean=reply.replace(/^```(?:json)?/i,'').replace(/```\s*$/,'').trim();
-  const start=clean.indexOf('{'),end=clean.lastIndexOf('}');
-  if(start<0||end<=start)throw new Error('ИИ вернул непонятный формат. Попробуй сфотографировать расписание ровнее и чётче.');
-  const parsed=JSON.parse(clean.slice(start,end+1)),dayMap={'Пн':0,'Вт':1,'Ср':2,'Чт':3,'Пт':4,'Понедельник':0,'Вторник':1,'Среда':2,'Четверг':3,'Пятница':4};
-  aiScheduleDraft=(Array.isArray(parsed.lessons)?parsed.lessons:[]).map(x=>({day:dayMap[x.day]??selectedDay,number:Number(x.number),subject:String(x.subject||'').trim()})).filter(x=>Number.isInteger(x.day)&&x.day>=0&&x.day<=4&&Number.isInteger(x.number)&&x.number>=1&&x.number<=7&&x.subject).slice(0,35);
-  if(!aiScheduleDraft.length)throw new Error('Не удалось распознать пары. Попробуй другое фото.');
-  const rows=aiScheduleDraft.map((x,i)=>'<tr><td>'+DAYS[x.day]+'</td><td>'+x.number+'</td><td>'+esc(x.subject)+'</td></tr>').join('');
-  modal('Проверь распознанное расписание','<p class="muted">ИИ распознал '+aiScheduleDraft.length+' пар. Проверь названия и дни перед добавлением.</p><div style="max-height:48vh;overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>День</th><th>№</th><th>Предмет</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="notice">При сохранении пары с совпадающими днём и номером будут заменены. Остальные данные приложения не затрагиваются.</p>',()=>aiScheduleApply());
-  status.textContent='Распознавание завершено. Проверь таблицу перед сохранением.';
- }catch(error){status.textContent=error.message||'Не удалось распознать расписание.'}
+  const prompt='На фотографии может быть большое расписание с НЕСКОЛЬКИМИ учебными группами. Извлеки пары ТОЛЬКО для группы З-48. СНАЧАЛА найди заголовок группы и убедись, что он явно читается как "З-48". Определи, к какой колонке или строке относится этот заголовок. Читай только ячейки этой группы; полностью игнорируй все остальные группы. НЕЛЬЗЯ переносить предметы из соседних колонок или строк. Если нельзя уверенно найти именно группу З-48 или понять границы её столбца/строки, верни {"groupFound":false,"groupLabel":"","lessons":[]} — не угадывай и не используй данные других групп. Если группа найдена, верни groupFound:true и groupLabel:"З-48". Верни ТОЛЬКО JSON без Markdown строго такого вида: {"groupFound":true,"groupLabel":"З-48","lessons":[{"day":"Пн","number":1,"subject":"Название предмета"}]}. Допустимые day: "Пн","Вт","Ср","Чт","Пт". number — целое от 1 до 7. Если в таблице явно указаны дни, используй их. Если фото — отдельный фрагмент без названия дня, используй выбранный день "'+selectedDayName+'". Если одна ячейка относится к нескольким номерам пар, создай отдельную запись для каждого номера. В subject оставляй только название предмета, без преподавателя и кабинета. Не путай номер пары с номером кабинета. Включай только отчётливо читаемые пары. Не выдумывай пропуски. Если группа найдена, но предметы неразборчивы, верни groupFound:true, groupLabel:"З-48", lessons:[].';
+  const reply=await aiToolRequest(imageData,prompt),parsed=aiScheduleParseJson(reply);
+  if(parsed.groupFound!==true||aiScheduleNormalizeGroup(parsed.groupLabel)!=='З48')throw new Error('Не удалось уверенно найти на фото именно группу З-48. Попробуй снимок, где заголовок группы и её колонка видны целиком.');
+  aiScheduleDraft=aiScheduleReadLessons(parsed);
+  if(!aiScheduleDraft.length)throw new Error('Группа З-48 найдена, но пары не удалось прочитать достаточно уверенно. Сделай фото чётче и ближе.');
+  aiScheduleShowDraft('photo');
+  status.textContent='Группа З-48 найдена. Проверь распознанные пары.';
+ }catch(error){aiScheduleDraft=[];status.textContent=error.message||'Не удалось распознать расписание.';}
 }
 function aiScheduleApply(){
  if(!aiScheduleDraft.length)return;
@@ -915,6 +946,6 @@ function aiScheduleApply(){
 
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
 render();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=54',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=55',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
 </script>
-<script src="./academy.js?v=54" defer></script></body></html>
+<script src="./academy.js?v=55" defer></script></body></html>
