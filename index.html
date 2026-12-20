@@ -492,7 +492,7 @@ function dedupeImportedPhotoGrades(grades){
  const manual=[],batches=new Map();
  for(const grade of (Array.isArray(grades)?grades:[])){
   if(!grade||!grade.photoHash){manual.push(grade);continue}
-  const subject=String(grade.subject||'').trim().toLocaleLowerCase('ru-RU').replace(/\\s+/g,' ');
+  const subject=String(grade.subject||'').trim().toLocaleLowerCase('ru-RU').replace(/\s+/g,' ');
   const value=Number(grade.value),date=grade.photoDateUnknown?'':String(grade.date||'');
   const key=subject+'|'+value+'|'+date;
   if(!batches.has(key))batches.set(key,new Map());
@@ -696,9 +696,9 @@ function gradePhotoShowDraft(rows,fingerprint){
   if(!additions.length)return alert('Не выбрано ни одной оценки.');
   if(data.grades.some(x=>x.photoHash===fingerprint))return alert('Этот файл уже импортирован. Повторно оценки не добавлены.');
   const importedCounts=new Map();
-  for(const grade of data.grades){if(!grade.photoHash)continue;const key=String(grade.subject||'').trim().toLocaleLowerCase('ru-RU').replace(/\\s+/g,' ')+'|'+Number(grade.value)+'|'+(grade.photoDateUnknown?'':String(grade.date||''));importedCounts.set(key,(importedCounts.get(key)||0)+1)}
+  for(const grade of data.grades){if(!grade.photoHash)continue;const key=String(grade.subject||'').trim().toLocaleLowerCase('ru-RU').replace(/\s+/g,' ')+'|'+Number(grade.value)+'|'+(grade.photoDateUnknown?'':String(grade.date||''));importedCounts.set(key,(importedCounts.get(key)||0)+1)}
   const batchCounts=new Map(),filtered=[];
-  for(const grade of additions){const key=String(grade.subject||'').trim().toLocaleLowerCase('ru-RU').replace(/\\s+/g,' ')+'|'+Number(grade.value)+'|'+(grade.photoDateUnknown?'':String(grade.date||''));const count=(batchCounts.get(key)||0)+1;batchCounts.set(key,count);if(count>(importedCounts.get(key)||0))filtered.push(grade)}
+  for(const grade of additions){const key=String(grade.subject||'').trim().toLocaleLowerCase('ru-RU').replace(/\s+/g,' ')+'|'+Number(grade.value)+'|'+(grade.photoDateUnknown?'':String(grade.date||''));const count=(batchCounts.get(key)||0)+1;batchCounts.set(key,count);if(count>(importedCounts.get(key)||0))filtered.push(grade)}
   if(!filtered.length)return alert('Похоже, эти оценки уже были импортированы из другого снимка. Ничего не добавлено.');
   const previousGrades=data.grades.slice();data.grades=dedupeImportedPhotoGrades([...data.grades,...filtered]);const saveButton=document.getElementById('modalSave');if(saveButton){saveButton.disabled=true;saveButton.textContent='Сохраняю…'}try{await save();closeModal();showPage('grades')}catch(error){data.grades=previousGrades;renderGrades();if(saveButton){saveButton.disabled=false;saveButton.textContent='Повторить сохранение'}}
  });
