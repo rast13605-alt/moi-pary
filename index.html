@@ -336,6 +336,47 @@ button::-moz-focus-inner{border:0!important}
 }
 #aiInput{resize:none!important;overflow-y:hidden!important;scrollbar-width:none!important;-ms-overflow-style:none!important;-webkit-tap-highlight-color:transparent}
 #aiInput::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+
+/* Design consistency layer v53: shared visual tokens, without changing app behavior */
+:root{
+ --surface-1:#171020;
+ --surface-2:#21172f;
+ --surface-border:rgba(177,124,255,.24);
+ --surface-radius:20px;
+ --control-radius:13px;
+ --surface-shadow:0 9px 26px rgba(0,0,0,.24);
+ --space-card:16px;
+}
+.panel,.avg,.academy-card,.academy-hero{
+ border-color:var(--surface-border);
+ border-radius:var(--surface-radius);
+}
+.panel,.academy-card{
+ box-shadow:var(--surface-shadow),inset 0 1px 0 rgba(255,255,255,.035);
+}
+.tile{
+ border-color:var(--surface-border);
+ border-radius:var(--surface-radius);
+}
+.btn,.academy-actions button,.ai-message-actions button{
+ border-radius:var(--control-radius);
+}
+.field input,.field select,.field textarea,.academy-code,#academyExample{
+ border-radius:var(--control-radius);
+}
+.section-head{gap:12px}
+.section-head h2{line-height:1.25}
+.panel p,.academy-card p{overflow-wrap:anywhere}
+@media(max-width:390px){
+ header{padding-left:15px;padding-right:15px}
+ .wrap{padding-left:13px;padding-right:13px}
+ .panel{padding:15px}
+ .section-head{margin-top:22px}
+ .btn{min-height:40px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
 </style>
 <script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
@@ -850,6 +891,6 @@ function aiScheduleApply(){
 
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
 render();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=52',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=53',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
 </script>
-<script src="./academy.js?v=52" defer></script></body></html>
+<script src="./academy.js?v=53" defer></script></body></html>
