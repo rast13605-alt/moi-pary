@@ -1,5 +1,5 @@
-const CACHE_NAME = 'moi-pary-v66';
-const ASSETS = ['./', './index.html', './manifest.json', './academy.js', './icons/icon.svg'];
+const CACHE_NAME = 'moi-pary-v67';
+const ASSETS = ['./', './index.html', './manifest.json', './icons/icon.svg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)));
