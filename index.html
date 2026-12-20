@@ -371,7 +371,7 @@ button::-moz-focus-inner{border:0!important}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
-</style>
+body.storage-loading main,body.storage-loading .neon-round-nav{pointer-events:none;opacity:.55}</style>
 <script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 </head>
@@ -662,7 +662,7 @@ function validateBackup(parsed){
 function importData(e){
  const f=e.target.files&&e.target.files[0];if(!f)return;
  const reader=new FileReader();
- reader.onload=async()=>{const previousData=data,previousStorage=localStorage.getItem('moi_pary_v1');try{const validated=validateBackup(JSON.parse(reader.result));if(!confirm('Импорт заменит текущие данные и фотографии приложения. Перед продолжением убедись, что есть резервная копия. Продолжить?'))return;localStorage.setItem('moi_pary_v1',JSON.stringify(validated.candidate));try{await replaceAllMedia(validated.photos,validated.files)}catch(mediaError){if(previousStorage===null)localStorage.removeItem('moi_pary_v1');else localStorage.setItem('moi_pary_v1',previousStorage);throw mediaError}data=validated.candidate;revokeUrls(homeworkPhotoUrls);revokeUrls(homeworkFileUrls);closeModal();renderVisible();alert('Данные и вложения успешно восстановлены')}catch(err){data=previousData;alert('Не удалось восстановить резервную копию: '+(err.message||'ошибка'))}finally{e.target.value=''}};
+ reader.onload=async()=>{const previousData=data,previousStorage=localStorage.getItem('moi_pary_v1');try{const validated=validateBackup(JSON.parse(reader.result));if(!confirm('Импорт заменит текущие данные и фотографии приложения. Перед продолжением убедись, что есть резервная копия. Продолжить?'))return;localStorage.setItem('moi_pary_v1',JSON.stringify(validated.candidate));await coreWrite(validated.candidate);try{await replaceAllMedia(validated.photos,validated.files)}catch(mediaError){if(previousStorage===null)localStorage.removeItem('moi_pary_v1');else localStorage.setItem('moi_pary_v1',previousStorage);throw mediaError}data=validated.candidate;revokeUrls(homeworkPhotoUrls);revokeUrls(homeworkFileUrls);closeModal();renderVisible();alert('Данные и вложения успешно восстановлены')}catch(err){data=previousData;try{await coreWrite(previousData)}catch(storageRollbackError){}alert('Не удалось восстановить резервную копию: '+(err.message||'ошибка'))}finally{e.target.value=''}};
  reader.onerror=()=>{alert('Не удалось прочитать файл резервной копии.');e.target.value=''};
  reader.readAsText(f);
 }
@@ -1078,7 +1078,7 @@ function aiScheduleApply(){
 }
 
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
-(async()=>{await initializeCoreStorage();render()})();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=67',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
+document.body.classList.add('storage-loading');(async()=>{await initializeCoreStorage();render();document.body.classList.remove('storage-loading')})();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=68',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
 </script>
 </body></html>
