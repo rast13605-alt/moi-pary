@@ -19,7 +19,7 @@ header{padding:22px 18px 12px;display:flex;justify-content:space-between;align-i
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{background:var(--panel);border:1px solid var(--line);border-radius:19px;padding:15px;min-height:84px;text-align:left}.tile .ico{font-size:21px;color:#a878ff}.tile strong{display:block;margin-top:5px}.tile small{color:var(--muted)}
 .avg-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.avg{background:#202033;border-radius:15px;padding:12px}.avg strong{font-size:22px;display:block}.avg .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 nav{position:fixed;bottom:0;left:0;right:0;background:#11111bee;border-top:1px solid #29293a;backdrop-filter:blur(16px);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:5}nav button{background:none;color:#85849a;font-size:11px;padding:5px 0}nav button span{display:block;font-size:21px;margin-bottom:2px}nav button.active{color:#a879ff}
-.page{display:none}.page.active{display:block}.btn{background:linear-gradient(135deg,#8c50ff,#632bd7);border-radius:13px;padding:10px 14px;font-weight:650}.btn.secondary{background:#29283b;color:#e6e2f4}.btn.danger{background:#49212d;color:#ff9aaa}.btn.small{padding:7px 10px;font-size:12px}.actions{display:flex;gap:7px;flex-wrap:wrap}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.field{margin:10px 0}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}.field input,.field select,.field textarea{width:100%;background:#10101a;color:var(--text);border:1px solid #343449;border-radius:12px;padding:11px;outline:none}.field textarea{min-height:90px;resize:vertical}.field input:focus,.field select:focus,.field textarea:focus{border-color:#8b4dff}
+.page{display:none!important}.page.active{display:block!important}.page[hidden]{display:none!important}.btn{background:linear-gradient(135deg,#8c50ff,#632bd7);border-radius:13px;padding:10px 14px;font-weight:650}.btn.secondary{background:#29283b;color:#e6e2f4}.btn.danger{background:#49212d;color:#ff9aaa}.btn.small{padding:7px 10px;font-size:12px}.actions{display:flex;gap:7px;flex-wrap:wrap}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.field{margin:10px 0}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}.field input,.field select,.field textarea{width:100%;background:#10101a;color:var(--text);border:1px solid #343449;border-radius:12px;padding:11px;outline:none}.field textarea{min-height:90px;resize:vertical}.field input:focus,.field select:focus,.field textarea:focus{border-color:#8b4dff}
 .item{padding:13px 0;border-bottom:1px solid var(--line)}.subject-grade-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 0;border-bottom:1px solid var(--line)}.subject-grade-row:last-child{border-bottom:0}.subject-grade-main{min-width:0;flex:1}.subject-grade-name{margin-bottom:9px}.subject-grade-chips{display:flex;flex-wrap:wrap;gap:6px}.subject-grade-chip{display:inline-flex;align-items:center;justify-content:center;min-width:27px;height:27px;padding:0 7px;border-radius:8px;background:#263d32;border:1px solid #397a55;color:#a8f0bd;font-size:15px;font-weight:800}.subject-grade-average{display:flex;flex-direction:column;align-items:flex-end;gap:3px;white-space:nowrap}.subject-grade-average strong{font-size:23px;font-weight:850;color:#c4a4ff}.item:last-child{border:0}.grade{font-size:21px;font-weight:800;color:#c4a4ff}.pill{font-size:11px;background:#30234a;color:#cdb6ff;padding:4px 8px;border-radius:20px}.empty{text-align:center;padding:25px 10px;color:var(--muted)}
 .modal-bg{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;z-index:10}.modal-bg.show{display:flex}.modal{background:#171724;border:1px solid #343449;border-radius:24px 24px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));width:100%;max-height:88vh;overflow:auto}.modal h3{margin:0 0 14px}.modal-actions{display:flex;gap:8px;margin-top:15px}.modal-actions button{flex:1}
 .notice{color:var(--muted);font-size:12px;margin-top:10px}
@@ -186,7 +186,7 @@ nav button.active span{filter:drop-shadow(0 0 7px #b77aff)}
 /* Bottom navigation concept 2: circular neon icon buttons */
 nav.neon-round-nav{
  position:fixed;left:12px;right:12px;bottom:calc(7px + env(safe-area-inset-bottom));
- display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;
+ display:flex;align-items:stretch;justify-content:space-between;
  gap:3px;padding:10px 7px 8px;
  border:1px solid #7046a0;border-radius:27px;
  background:linear-gradient(145deg,rgba(30,20,47,.97),rgba(12,9,21,.97));
@@ -194,7 +194,7 @@ nav.neon-round-nav{
  backdrop-filter:blur(22px);z-index:5;
 }
 nav.neon-round-nav button{
- min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+ flex:1 1 0;width:20%;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
  padding:0 1px;background:transparent;border:0;border-radius:19px;
  color:#a895bd;font-size:10px;font-weight:600;white-space:nowrap;
  transition:color .18s,transform .18s;
@@ -437,8 +437,6 @@ button::-moz-focus-inner{border:0!important}
  <div class="panel" style="margin-top:14px"><div class="row"><b>✦ Дополнительные ИИ-инструменты</b><span class="pill">НОВОЕ</span></div><div class="tiny" style="margin:6px 0 12px">Отдельные инструменты для фотографий и рукописных материалов.</div><div class="tiles"><button class="tile" type="button" onclick="aiOpenTool('handwriting')"><span class="ico">✍️</span><strong>Проверка почерка</strong><small>Распознать и проверить решение</small></button><button class="tile" type="button" onclick="aiOpenTool('formula')"><span class="ico">∑</span><strong>Определитель формул</strong><small>Объяснить формулу и обозначения</small></button><button class="tile ai-notes-tile" type="button" onclick="aiOpenNotesTool()"><span class="ico">📒</span><strong>Конспект из фото</strong><small>Превратить страницу в аккуратные заметки</small></button></div></div><div class="ai-tutor-panel"><div class="ai-tutor-title"><b>✦ Режимы обучения</b><span class="pill">РЕПЕТИТОР</span></div><div class="ai-tutor-sub">Выбери формат — ИИ будет не просто отвечать, а вести тебя через обучение.</div><div class="ai-tutor-grid"><button class="ai-tutor-mode" type="button" onclick="aiStartTutorMode('learn')"><span class="ico">🎓</span><b>Обучи меня</b><small>Тема с нуля, маленькими шагами</small></button><button class="ai-tutor-mode" type="button" onclick="aiStartTutorMode('quiz')"><span class="ico">🧠</span><b>Проверь знания</b><small>Вопросы по одному и разбор ошибок</small></button><button class="ai-tutor-mode" type="button" onclick="aiStartTutorMode('exam')"><span class="ico">📝</span><b>Подготовка</b><small>Тренировка перед контрольной</small></button></div></div>
 <div class="ai-suggestions"><div class="actions"><button type="button" class="btn secondary small" onclick="aiClearChat()">Очистить чат</button></div><div class="tiny">ЧЕМ Я СМОГУ ПОМОЧЬ</div><div class="ai-chips"><button type="button" onclick="aiPrompt('Объясни тему простыми словами')">Объяснить тему</button><button type="button" onclick="aiPrompt('Помоги решить задачу пошагово')">Решить задачу</button><button type="button" onclick="aiPrompt('Сделай краткий конспект по теме')">Краткий конспект</button></div></div>
 </section>
-
-</section>
 </main>
 <nav class="neon-round-nav">
 <button class="active" data-page="home" onclick="showPage('home')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.8l8.5 6.7v9a1.5 1.5 0 0 1-1.5 1.5h-5v-6h-4v6h-5A1.5 1.5 0 0 1 3.5 19.5z"/></svg></span>Главная</button>
@@ -513,7 +511,7 @@ function avg(list){return list.length?list.reduce((sum,x)=>sum+Number(x.value),0
 function subjectAvg(s){return avg(data.grades.filter(x=>x.subject===s))}
 
 
-function showPage(p){if(p==='more'){showMore();return}document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));renderPage(p);if(p==='games')gameRender()}
+function showPage(p){if(p==='more'){showMore();return}document.querySelectorAll('.page').forEach(x=>{const active=x.id===p;x.classList.toggle('active',active);x.hidden=!active});document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));renderPage(p);if(p==='games')gameRender()}
 function showMore(){let choice=prompt('Открыть: 1 — домашние задания, 2 — заметки, 3 — настройки');if(choice==='1')showPage('homework');else if(choice==='2')showPage('notes');else if(choice==='3')openSettings()}
 function dayButtons(id){document.getElementById(id).innerHTML=DAYS.map((d,i)=>`<button class="day ${selectedDay===i?'active':''}" onclick="selectedDay=${i};renderVisible()"><b>${d}</b>${i===selectedDay?'Выбран':''}</button>`).join('')}
 function lessonRows(list,editable=false){if(!list.length)return '<div class="empty">На этот день пары не добавлены</div>';return list.map((x)=>`<div class="lesson" ${editable?`onclick="editLesson('${x.id}')"`:''}><div class="num">${x.number||'•'}</div><div class="lesson-main"><div class="lesson-name">${esc(x.subject)}</div><div class="lesson-time">${esc(x.time||'Время не указано')}</div></div><div class="room">${editable?`<button class="btn danger small" onclick="event.stopPropagation();removeItem('lessons','${x.id}')">×</button>`:esc(x.room||'')}</div></div>`).join('')}
@@ -1079,6 +1077,6 @@ function aiScheduleApply(){
 
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
 (async()=>{await initializeCoreStorage();render()})();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=70',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=71',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
 </script>
 </body></html>
