@@ -623,11 +623,11 @@ async function gradePhotoAnalyze(input){
  const file=input.files&&input.files[0];input.value='';if(!file)return;
  if(!file.type.startsWith('image/'))return alert('Выбери изображение.');
  gradePhotoBusy=true;
- const file=input.files&&input.files[0];input.value='';if(!file)return;
- if(!file.type.startsWith('image/'))return alert('Выбери изображение.');
  const status=document.createElement('div');status.className='notice';status.textContent='Распознаю оценки на фотографии…';
  const section=document.getElementById('grades');section.querySelector('.section-head').after(status);
  try{
+  const fingerprint=await gradePhotoFingerprint(file);
+  if(data.grades.some(x=>x.photoHash===fingerprint)){status.textContent='Это фото уже импортировано. Повторно оценки не добавлены.';return}
   const imageData=await aiReadImageFile(file),knownSubjects=subjects();
   const prompt='Ты распознаёшь оценки из электронного дневника. Верни только JSON вида {"grades":[{"subject":"название предмета","value":5,"date":"YYYY-MM-DD или пустая строка","confidence":"high"}]}. ВАЖНО: если изображение — личная сводная таблица одного ученика, где строки — предметы, а в каждой строке показаны отдельные оценки, распознавай все отдельные оценки этого ученика. Не требуй имени ученика, если на экране уже показана одна персональная таблица. Если это общий журнал с несколькими учениками и невозможно однозначно понять, чьи оценки показаны, не выбирай случайную строку. Для таблицы с колонками «Предмет», далее отдельные оценки, «Ср. балл» и «1 сем»: бери ТОЛЬКО отдельные оценки из ячеек между названием предмета и колонкой «Ср. балл». НЕ импортируй средний балл, итог за семестр, итоговые/расчётные значения, проценты, номера строк и числа из заголовков. Если в строке написано «Нет выставленных оценок» или нет отдельных оценок — пропусти её. Если в одной строке несколько отдельных оценок, создай отдельную запись для каждой оценки, повторив название предмета. Значение каждой оценки — целое число от 1 до 5. Не превращай средний балл вроде 4,5 в отдельную оценку. Если дата не видна, оставь date пустой; отсутствие даты НЕ снижает confidence. Ставь confidence=high, когда название предмета и сама отдельная оценка отчётливо читаются. Не отбрасывай читаемые оценки только потому, что они расположены в таблице или не указана дата. Сопоставляй названия предметов с этим списком, если соответствие очевидно: '+JSON.stringify(knownSubjects)+'. Если название видно частично, сохрани читаемый вариант, не выдумывай полное название. Не добавляй ничего, чего нет на изображении.';
   const reply=await aiToolRequest(imageData,prompt),fence=String.fromCharCode(96).repeat(3),clean=String(reply).split(fence+'json').join('').split(fence).join('').trim();
