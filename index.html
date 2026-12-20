@@ -484,22 +484,38 @@ async function coreWrite(value){
   tx.onabort=()=>{const error=tx.error||new Error('IndexedDB write aborted');db.close();reject(error)};
  });
 }
+function coreRecordCount(value){
+ if(!value||typeof value!=='object')return 0;
+ return ['lessons','grades','homework','events','notes','exceptions'].reduce((sum,key)=>sum+(Array.isArray(value[key])?value[key].length:0),0);
+}
 async function initializeCoreStorage(){
  try{
   const stored=await coreRead();
-  if(stored&&typeof stored==='object'){data=Object.assign(fresh(),stored);return}
-  const legacy=JSON.parse(localStorage.getItem('moi_pary_v1')||'null');
-  if(legacy&&typeof legacy==='object'){data=Object.assign(fresh(),legacy);await coreWrite(data)}
- }catch(error){console.error('Core storage initialization failed',error)}
+  let legacy=null;
+  try{const raw=localStorage.getItem('moi_pary_v1');if(raw){const parsed=JSON.parse(raw);if(parsed&&typeof parsed==='object')legacy=parsed}}catch(error){console.warn('Legacy app data could not be read',error)}
+  const source=legacy&&coreRecordCount(legacy)>coreRecordCount(stored)?legacy:(stored&&typeof stored==='object'?stored:legacy);
+  if(source&&typeof source==='object')data=Object.assign(fresh(),source);
+  await coreWrite(data);
+  try{localStorage.removeItem('moi_pary_v1')}catch(error){console.warn('Could not clear duplicate legacy storage',error)}
+ }catch(error){
+  console.error('Core storage initialization failed',error);
+  try{const raw=localStorage.getItem('moi_pary_v1');if(raw)data=Object.assign(fresh(),JSON.parse(raw))}catch(legacyError){console.error('Legacy recovery failed',legacyError)}
+ }
 }
 function save(){
  const snapshot=JSON.parse(JSON.stringify(data));
- try{localStorage.setItem('moi_pary_v1',JSON.stringify(snapshot))}catch(error){console.warn('Legacy localStorage full; core data is stored in IndexedDB instead')}
- const pending=coreWrite(snapshot);
+ const pending=coreWrite(snapshot).then(()=>{
+  try{localStorage.removeItem('moi_pary_v1')}catch(error){}
+  return true;
+ }).catch(error=>{
+  console.error('IndexedDB could not save core app data',error);
+  try{localStorage.setItem('moi_pary_v1',JSON.stringify(snapshot));return true}
+  catch(fallbackError){throw error}
+ });
  try{renderVisible()}catch(renderError){console.error('Render after save failed',renderError)}
  pending.catch(error=>{
-  console.error('IndexedDB could not save core app data',error);
-  alert('Не удалось сохранить данные даже в IndexedDB. Не закрывай страницу и экспортируй резервную копию в настройках.');
+  console.error('All app storage methods failed',error);
+  alert('Не удалось сохранить данные: хранилище браузера переполнено или недоступно. Не закрывай страницу; сначала скачай резервную копию в настройках.');
  });
  return pending;
 }
@@ -511,7 +527,7 @@ function avg(list){return list.length?list.reduce((sum,x)=>sum+Number(x.value),0
 function subjectAvg(s){return avg(data.grades.filter(x=>x.subject===s))}
 
 
-function showPage(p){if(p==='more'){showMore();return}document.querySelectorAll('.page').forEach(x=>{const active=x.id===p;x.classList.toggle('active',active);x.hidden=!active});document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));renderPage(p);if(p==='games')gameRender()}
+function showPage(p){if(p==='more'){showMore();return}document.querySelectorAll('main .page').forEach(x=>{const active=x.id===p;x.classList.toggle('active',active);x.hidden=!active;x.style.setProperty('display',active?'block':'none','important');x.setAttribute('aria-hidden',active?'false':'true')});document.querySelectorAll('nav.neon-round-nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));renderPage(p);if(p==='games')gameRender()}
 function showMore(){let choice=prompt('Открыть: 1 — домашние задания, 2 — заметки, 3 — настройки');if(choice==='1')showPage('homework');else if(choice==='2')showPage('notes');else if(choice==='3')openSettings()}
 function dayButtons(id){document.getElementById(id).innerHTML=DAYS.map((d,i)=>`<button class="day ${selectedDay===i?'active':''}" onclick="selectedDay=${i};renderVisible()"><b>${d}</b>${i===selectedDay?'Выбран':''}</button>`).join('')}
 function lessonRows(list,editable=false){if(!list.length)return '<div class="empty">На этот день пары не добавлены</div>';return list.map((x)=>`<div class="lesson" ${editable?`onclick="editLesson('${x.id}')"`:''}><div class="num">${x.number||'•'}</div><div class="lesson-main"><div class="lesson-name">${esc(x.subject)}</div><div class="lesson-time">${esc(x.time||'Время не указано')}</div></div><div class="room">${editable?`<button class="btn danger small" onclick="event.stopPropagation();removeItem('lessons','${x.id}')">×</button>`:esc(x.room||'')}</div></div>`).join('')}
@@ -606,7 +622,7 @@ async function gradePhotoAnalyze(input){
   const reply=await aiToolRequest(imageData,prompt),fence=String.fromCharCode(96).repeat(3),clean=String(reply).split(fence+'json').join('').split(fence).join('').trim();
   const start=clean.indexOf('{'),end=clean.lastIndexOf('}');if(start<0||end<=start)throw new Error('ИИ вернул непонятный формат.');
   const parsed=JSON.parse(clean.slice(start,end+1));
-  const rows=(Array.isArray(parsed.grades)?parsed.grades:[]).filter(x=>x&&String(x.subject||'').trim()&&Number.isFinite(Number(x.value))&&Number(x.value)>=1&&Number(x.value)<=5&&x.confidence==='high').slice(0,100);
+  const rows=(Array.isArray(parsed.grades)?parsed.grades:[]).filter(x=>x&&String(x.subject||'').trim()&&Number.isFinite(Number(x.value))&&Number(x.value)>=1&&Number(x.value)<=5&&String(x.confidence||'high').toLowerCase()!=='low').slice(0,100);
   if(!rows.length)throw new Error('Не удалось уверенно определить оценки и их принадлежность. Ничего не добавлено.');
   gradePhotoShowDraft(rows);status.remove();
  }catch(error){status.textContent=error.message||'Не удалось распознать оценки.'}
@@ -1076,7 +1092,7 @@ function aiScheduleApply(){
 }
 
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
-(async()=>{await initializeCoreStorage();render()})();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=71',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
+(async()=>{await initializeCoreStorage();showPage('home');render()})();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=72',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
 </script>
 </body></html>
