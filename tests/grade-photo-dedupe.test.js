@@ -4,21 +4,25 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const source = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const start = source.indexOf('function dedupeImportedPhotoGrades(grades)');
-const end = source.indexOf('\n}', start) + 2;
-assert.ok(start >= 0 && end > 1, 'dedupeImportedPhotoGrades must exist in index.html');
-const functionSource = source.slice(start, end);
-
-const sandbox = {};
-vm.runInNewContext(`${functionSource}\nthis.dedupeImportedPhotoGrades = dedupeImportedPhotoGrades;`, sandbox);
-const dedupe = (rows) => JSON.parse(JSON.stringify(sandbox.dedupeImportedPhotoGrades(rows)));
+function loadFunction(name, args) {
+  const start = source.indexOf(`function ${name}(`);
+  assert.ok(start >= 0, `${name} must exist in index.html`);
+  const end = source.indexOf('\n}', start) + 2;
+  assert.ok(end > 1, `${name} must have a closing brace`);
+  const sandbox = {};
+  vm.runInNewContext(`${source.slice(start, end)}\nthis.fn = ${name};`, sandbox);
+  return sandbox.fn;
+}
+const dedupe = loadFunction('dedupeImportedPhotoGrades');
+const alreadyImported = loadFunction('gradePhotoAlreadyImported');
+const plain = (value) => JSON.parse(JSON.stringify(value));
 
 test('keeps equal grades from two different photos on the same known date', () => {
   const rows = [
     { id: 'a', subject: 'Математика', value: 5, date: '2026-12-10', photoHash: 'photo-a' },
     { id: 'b', subject: 'Математика', value: 5, date: '2026-12-10', photoHash: 'photo-b' },
   ];
-  assert.deepEqual(dedupe(rows), rows);
+  assert.deepEqual(plain(dedupe(rows)), rows);
 });
 
 test('keeps equal grades from different photos when dates are unknown', () => {
@@ -26,7 +30,7 @@ test('keeps equal grades from different photos when dates are unknown', () => {
     { id: 'a', subject: 'История', value: 4, date: '2026-12-21', photoDateUnknown: true, photoHash: 'photo-a' },
     { id: 'b', subject: 'История', value: 4, date: '2026-12-21', photoDateUnknown: true, photoHash: 'photo-b' },
   ];
-  assert.deepEqual(dedupe(rows), rows);
+  assert.deepEqual(plain(dedupe(rows)), rows);
 });
 
 test('keeps multiple identical-looking grade rows from one photo', () => {
@@ -34,7 +38,7 @@ test('keeps multiple identical-looking grade rows from one photo', () => {
     { id: 'a', subject: 'Физика', value: 5, date: '2026-12-10', photoHash: 'photo-a' },
     { id: 'b', subject: 'Физика', value: 5, date: '2026-12-10', photoHash: 'photo-a' },
   ];
-  assert.deepEqual(dedupe(rows), rows);
+  assert.deepEqual(plain(dedupe(rows)), rows);
 });
 
 test('preserves manual grades and legacy records without photoHash', () => {
@@ -43,19 +47,24 @@ test('preserves manual grades and legacy records without photoHash', () => {
     { id: 'legacy', subject: 'Биология', value: 4, date: '2026-12-02', photoHash: '' },
     { id: 'photo', subject: 'Алгебра', value: 5, date: '2026-12-03', photoHash: 'photo-a' },
   ];
-  assert.deepEqual(dedupe(rows), rows);
+  assert.deepEqual(plain(dedupe(rows)), rows);
 });
 
 test('does not mutate the source array and returns a separate array', () => {
   const rows = [{ id: 'a', subject: 'География', value: 5, photoHash: 'photo-a' }];
-  const result = sandbox.dedupeImportedPhotoGrades(rows);
+  const result = dedupe(rows);
   assert.notEqual(result, rows);
-  assert.deepEqual(JSON.parse(JSON.stringify(rows)), [{ id: 'a', subject: 'География', value: 5, photoHash: 'photo-a' }]);
+  assert.deepEqual(plain(rows), [{ id: 'a', subject: 'География', value: 5, photoHash: 'photo-a' }]);
 });
 
-test('same-file re-import remains blocked by the existing fingerprint guards', () => {
-  assert.ok(source.includes('data.grades.some(x=>x.photoHash===fingerprint)||fingerprints.includes(fingerprint)'));
-  assert.ok(source.includes('additions.some(x=>data.grades.some(g=>g.photoHash===x.photoHash))'));
+test('blocks re-import of a photo already stored in grades', () => {
+  assert.equal(alreadyImported('same-file-hash', [], [{ photoHash: 'same-file-hash' }]), true);
+  assert.equal(alreadyImported('new-file-hash', [], [{ photoHash: 'same-file-hash' }]), false);
+});
+
+test('blocks a duplicate file selected twice in one import batch', () => {
+  assert.equal(alreadyImported('same-file-hash', ['same-file-hash'], []), true);
+  assert.equal(alreadyImported('different-file-hash', ['same-file-hash'], []), false);
 });
 
 test('photo import requires explicit high confidence', () => {
@@ -63,6 +72,6 @@ test('photo import requires explicit high confidence', () => {
 });
 
 test('invalid input still returns an empty list', () => {
-  assert.deepEqual(dedupe(null), []);
-  assert.deepEqual(dedupe({}), []);
+  assert.deepEqual(plain(dedupe(null)), []);
+  assert.deepEqual(plain(dedupe({})), []);
 });
