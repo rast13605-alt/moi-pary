@@ -372,7 +372,7 @@ button::-moz-focus-inner{border:0!important}
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 </style>
-<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\\[','\\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script>
+<script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\[','\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 </head>
 <body>
@@ -857,7 +857,7 @@ function aiFormatText(raw){
  const math=[];
  source=source.replace(/\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g,(match,block,inline)=>{
   const token='@@MATH'+math.length+'@@';
-  math.push(block!==undefined?'\\['+block+'\\]':'\\('+inline+'\\)');
+  math.push(block!==undefined?'\['+block+'\]':'\\('+inline+'\\)');
   return token;
  });
  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
@@ -913,19 +913,19 @@ function aiAddBubble(role,text,imageData,pendingAction=null){
  area.scrollTop=area.scrollHeight;return bubble;
 }
 function aiExtractPendingAction(reply,userText){
- const explicit=/\\b(добавь|добавить|создай|создать|запиши|записать|внеси|внести)\\b/i.test(String(userText||''));
+ const explicit=/\b(добавь|добавить|создай|создать|запиши|записать|внеси|внести)\b/i.test(String(userText||''));
  if(!explicit)return {reply,pendingAction:null};
- const match=String(reply||'').match(/\\[\\[MOI_PARY_ACTION:(\\{[\\s\\S]*?\\})\\]\\]/);
+ const match=String(reply||'').match(/\[\[MOI_PARY_ACTION:(\{[\s\S]*?\})\]\]/);
  if(!match)return {reply,pendingAction:null};
  let action;try{action=JSON.parse(match[1])}catch(error){return {reply:String(reply).replace(match[0],'').trim(),pendingAction:null}}
  const clean=value=>String(value||'').trim().slice(0,500);
  if(action.type==='homework'){
   const subject=clean(action.subject),task=clean(action.text),due=clean(action.due);
-  if(!subject||!task||due&& !/^\\d{4}-\\d{2}-\\d{2}$/.test(due))return {reply:String(reply).replace(match[0],'').trim(),pendingAction:null};
+  if(!subject||!task||due&& !/^\d{4}-\d{2}-\d{2}$/.test(due))return {reply:String(reply).replace(match[0],'').trim(),pendingAction:null};
   action={type:'homework',subject,text:task,due,done:false};
  }else if(action.type==='event'){
   const title=clean(action.title),date=clean(action.date),subject=clean(action.subject),description=clean(action.description);
-  if(!title||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||Number.isNaN(Date.parse(date+'T12:00:00')))return {reply:String(reply).replace(match[0],'').trim(),pendingAction:null};
+  if(!title||!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date+'T12:00:00')))return {reply:String(reply).replace(match[0],'').trim(),pendingAction:null};
   action={type:'event',title,date,subject,description};
  }else return {reply:String(reply).replace(match[0],'').trim(),pendingAction:null};
  return {reply:String(reply).replace(match[0],'').trim(),pendingAction:action};
@@ -1083,7 +1083,7 @@ async function aiToolRequest(imageData,prompt){
   const message=String(data.error||'ИИ не смог обработать фотографию.');
   const rateLimited=response.status===429||/rate limit|tokens per minute|try again in/i.test(message);
   if(!rateLimited||attempt===2)throw new Error(message);
-  const match=message.match(/try again in\\s+([\\d.]+)\\s*seconds?/i);
+  const match=message.match(/try again in\s+([\d.]+)\s*seconds?/i);
   const waitMs=match?Math.min(60000,Math.ceil(Number(match[1])*1000)+1200):12000;
   await new Promise(resolve=>setTimeout(resolve,waitMs));
  }
