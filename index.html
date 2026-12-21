@@ -398,7 +398,7 @@ button::-moz-focus-inner{border:0!important}
  <p class="notice">Нажми на пару, чтобы изменить её. Расписание сохраняется на этом устройстве.</p>
 </section>
 <section id="grades" class="page">
- <div class="section-head"><h2>Оценки</h2><div class="actions"><button class="btn secondary" onclick="gradePhotoPick('camera')">📷 Камера</button><button class="btn secondary" onclick="gradePhotoPick('gallery')">🖼 Галерея</button><button class="btn" onclick="editGrade()">＋ Оценка</button></div></div>
+ <div class="section-head"><h2>Оценки</h2><div class="actions"><button class="btn secondary small" type="button" onclick="quickAddGrades()">⚡ Быстро</button><button class="btn secondary" onclick="gradePhotoPick('camera')">📷 Камера</button><button class="btn secondary" onclick="gradePhotoPick('gallery')">🖼 Галерея</button><button class="btn" onclick="editGrade()">＋ Оценка</button></div></div>
  <input id="gradePhotoCamera" type="file" accept="image/*" capture="environment" multiple hidden onchange="gradePhotoAnalyze(this)">
  <input id="gradePhotoGallery" type="file" accept="image/*" multiple hidden onchange="gradePhotoAnalyze(this)">
  <div class="section-head"><h2>По предметам</h2><div class="actions grade-toolbar"><button class="btn secondary small" id="toggleGradeEdit" type="button" onclick="toggleGradeEditMode()">Изменить</button><button class="btn danger grade-clear-btn" onclick="clearAllGrades()">Очистить все</button></div></div><div class="panel" id="subjectAverages"></div>
@@ -732,6 +732,19 @@ function gradePhotoShowDraft(rows,fingerprints){
 }
 function removeGrade(id,subject,value,position){const matches=data.grades.filter(x=>x.subject===subject);const target=id?data.grades.find(x=>x.id===id):matches[position];if(!target)return alert('Не удалось найти эту оценку. Обнови страницу и попробуй снова.');if(!confirm('Удалить оценку '+target.value+' по предмету «'+target.subject+'»?'))return;data.grades=data.grades.filter(x=>x!==target);save()}
 function clearAllGrades(){if(!data.grades.length)return alert('Оценок пока нет.');if(!confirm('Удалить ВСЕ оценки? Это действие нельзя отменить.'))return;data.grades=[];save()}
+function quickAddGrades(){
+ modal('Быстрое добавление оценок',`${subjectOptions('')}<div class="field"><label>Оценки</label><input id="fquickGrades" type="text" inputmode="decimal" placeholder="Например: 5 4 5 3"></div><p class="notice">Введи оценки через пробел или запятую. Можно добавить несколько сразу.</p>`,()=>{
+  const subject=val('fsubject'),raw=val('fquickGrades');
+  const tokens=raw.split(/[;,\\s]+/).filter(Boolean);
+  const values=tokens.map(x=>Number(x.replace(',','.')));
+  if(!subject)return alert('Укажи предмет.');
+  if(!values.length||values.some(x=>!Number.isFinite(x)||x<1||x>5))return alert('Введи оценки от 1 до 5 через пробел или запятую.');
+  const date=localDateKey(new Date());
+  values.forEach(value=>data.grades.push({id:uid(),subject,value,date,comment:''}));
+  closeModal();save();
+ });
+ const input=document.getElementById('fquickGrades');if(input)input.focus();
+}
 function editGrade(id){let x=data.grades.find(z=>z.id===id)||{subject:'',value:5,date:localDateKey(new Date()),comment:''};modal('Оценка',`${subjectOptions(x.subject)}${field('fvalue','Оценка (1–5)',x.value,'number','min="1" max="5" step="0.1"')}${field('fdate','Дата',x.date,'date')}${field('fcomment','Комментарий',x.comment)}`,()=>{let o={id:x.id||uid(),subject:val('fsubject'),value:+val('fvalue'),date:val('fdate'),comment:val('fcomment')};if(!o.subject||!o.value||o.value<1||o.value>5)return alert('Проверь предмет и оценку от 1 до 5');if(x.id)data.grades=data.grades.map(z=>z.id===id?o:z);else data.grades.push(o);closeModal();save()})}
 function editHomework(id){let x=data.homework.find(z=>z.id===id)||{subject:'',text:'',due:'',done:false};modal('Домашнее задание',`${subjectOptions(x.subject)}<div class="field"><label>Что задать</label><textarea id="ftext">${esc(x.text)}</textarea></div>${field('fdue','Срок сдачи',x.due,'date')}`,()=>{let o={id:x.id||uid(),subject:val('fsubject'),text:val('ftext'),due:val('fdue'),done:x.done};if(!o.subject||!o.text)return alert('Заполни предмет и задание');if(x.id)data.homework=data.homework.map(z=>z.id===id?o:z);else data.homework.push(o);closeModal();save()})}
 function toggleHomework(id){data.homework=data.homework.map(x=>x.id===id?{...x,done:!x.done}:x);save()}
