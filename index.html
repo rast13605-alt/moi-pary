@@ -666,6 +666,10 @@ async function gradePhotoFingerprint(file){
  let hash=2166136261;const view=new Uint8Array(bytes);for(let i=0;i<view.length;i++)hash=Math.imul(hash^view[i],16777619);
  return 'fallback-'+(hash>>>0).toString(16)+'-'+file.size;
 }
+function gradePhotoAlreadyImported(fingerprint,pendingFingerprints,grades){
+ if(!fingerprint)return false;
+ return (Array.isArray(grades)?grades:[]).some(x=>x&&x.photoHash===fingerprint)||(Array.isArray(pendingFingerprints)?pendingFingerprints:[]).includes(fingerprint);
+}
 async function gradePhotoAnalyze(input){
  if(gradePhotoBusy)return;
  const files=Array.from(input.files||[]);input.value='';if(!files.length)return;
@@ -680,7 +684,7 @@ async function gradePhotoAnalyze(input){
    const file=files[i];
    status.textContent='Распознаю фотографию '+(i+1)+' из '+files.length+'…';
    const fingerprint=await gradePhotoFingerprint(file);
-   if(data.grades.some(x=>x.photoHash===fingerprint)||fingerprints.includes(fingerprint))continue;
+   if(gradePhotoAlreadyImported(fingerprint,fingerprints,data.grades))continue;
    try{
     const imageData=await aiReadImageFile(file);
     const identityInstruction=gradePhotoIdentity?' ПРАВИЛО ВЫБОРА УЧЕНИКА: сначала определи тип интерфейса на изображении. 1) Если это общий журнал/ведомость/таблица группы, где одновременно показаны несколько учеников или несколько ФИО, извлекай оценки ТОЛЬКО из строки ученика «'+gradePhotoIdentity.fullName+'» (номер по списку '+gradePhotoIdentity.listNumber+'). Используй ФИО как главный идентификатор, номер 26 — дополнительный ориентир; если они противоречат друг другу или нужная строка не видна/не читается, identityMatched:false и grades:[]. Никогда не бери соседние строки. 2) Если это личный экран Дневник.ру или другой личный кабинет, где отображаются только предметы и оценки текущего аккаунта одного ученика и нет списка разных учеников/ФИО, считай все показанные отдельные оценки оценками этого пользователя; НЕ ищи ФИО и НЕ применяй номер 26. В таком личном экране identityMatched:true. 3) Если по виду экрана нельзя понять, общий это журнал или личный кабинет, не угадывай: identityMatched:false и grades:[]. В JSON обязательно верни identityMatched:true только для однозначно определённого личного экрана или точно найденной строки; иначе identityMatched:false и grades:[].':'';
@@ -712,7 +716,7 @@ function gradePhotoShowDraft(rows,fingerprints){
    additions.push({id:uid(),subject,value,date,photoDateUnknown:!dateInput,comment:'Добавлено из фотографии',photoHash:x._photoHash});
   }
   if(!additions.length)return alert('Не выбрано ни одной оценки.');
-  if(additions.some(x=>data.grades.some(g=>g.photoHash===x.photoHash)))return alert('Одна из фотографий уже была импортирована. Закрой окно и выбери только новые снимки.');
+  if(additions.some(x=>gradePhotoAlreadyImported(x.photoHash,[],data.grades)))return alert('Одна из фотографий уже была импортирована. Закрой окно и выбери только новые снимки.');
   const previousGrades=data.grades.slice();data.grades=dedupeImportedPhotoGrades([...data.grades,...additions]);const saveButton=document.getElementById('modalSave');if(saveButton){saveButton.disabled=true;saveButton.textContent='Сохраняю…'}try{await save();closeModal();showPage('grades')}catch(error){data.grades=previousGrades;renderGrades();if(saveButton){saveButton.disabled=false;saveButton.textContent='Повторить сохранение'}}
  });
  document.getElementById('modalSave').textContent='Добавить оценки ('+rows.length+')';
