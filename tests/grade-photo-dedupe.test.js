@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
-const root = new URL('../', import.meta.url);
 const source = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const match = source.match(/function dedupeImportedPhotoGrades\(grades\)\s*\{[\s\S]*?\n\}/);
+const match = source.match(/function dedupeImportedPhotoGrades\(grades\)\s*\{[\s\S]*?
+\}/);
 assert.ok(match, 'dedupeImportedPhotoGrades must exist in index.html');
 
 const sandbox = {};
-vm.runInNewContext(`${match[0]}\nthis.dedupeImportedPhotoGrades = dedupeImportedPhotoGrades;`, sandbox);
+vm.runInNewContext(`${match[0]}
+this.dedupeImportedPhotoGrades = dedupeImportedPhotoGrades;`, sandbox);
 const dedupe = (rows) => JSON.parse(JSON.stringify(sandbox.dedupeImportedPhotoGrades(rows)));
 
 test('keeps equal grades from two different photos on the same known date', () => {
@@ -58,7 +58,11 @@ test('same-file re-import remains blocked by the existing fingerprint guards', (
   assert.match(source, /additions\.some\(x=>data\.grades\.some\(g=>g\.photoHash===x\.photoHash\))/);
 });
 
-test('photo import requires explicit high confidence', () => {\n  assert.match(source, /String\\(x\\.confidence\\|\\|''\\)\\.toLowerCase\\(\\)==='high'/);\n});\n\ntest('invalid input still returns an empty list', () => {
+test('photo import requires explicit high confidence', () => {
+  assert.match(source, /String\\(x\\.confidence\\|\\|''\\)\\.toLowerCase\\(\\)==='high'/);
+});
+
+test('invalid input still returns an empty list', () => {
   assert.deepEqual(dedupe(null), []);
   assert.deepEqual(dedupe({}), []);
 });
