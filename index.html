@@ -733,8 +733,8 @@ function gradePhotoShowDraft(rows,fingerprints){
 function removeGrade(id,subject,value,position){const matches=data.grades.filter(x=>x.subject===subject);const target=id?data.grades.find(x=>x.id===id):matches[position];if(!target)return alert('Не удалось найти эту оценку. Обнови страницу и попробуй снова.');if(!confirm('Удалить оценку '+target.value+' по предмету «'+target.subject+'»?'))return;data.grades=data.grades.filter(x=>x!==target);save()}
 function clearAllGrades(){if(!data.grades.length)return alert('Оценок пока нет.');if(!confirm('Удалить ВСЕ оценки? Это действие нельзя отменить.'))return;data.grades=[];save()}
 function quickAddGrades(){
- modal('Быстрое добавление оценок',`${subjectOptions('')}<div class="field"><label>Оценки</label><input id="fquickGrades" type="text" inputmode="decimal" placeholder="Например: 5 4 5 3"></div><p class="notice">Введи оценки через пробел или запятую. Можно добавить несколько сразу.</p>`,()=>{
-  const subject=val('fsubject'),raw=val('fquickGrades');
+ const availableSubjects=subjects();\n if(!availableSubjects.length)return alert('Сначала добавь предмет в расписание или внеси одну оценку вручную.');\n modal('Быстрое добавление оценок',`<div class="field"><label>Предмет</label><select id="fquickSubject">\${availableSubjects.map(subject=>`<option value="\${esc(subject)}">\${esc(subject)}</option>`).join('')}</select></div><div class="field"><label>Оценки</label><input id="fquickGrades" type="text" inputmode="decimal" placeholder="Например: 5 4 5 3"></div><p class="notice">Введи оценки через пробел или запятую. Можно добавить несколько сразу.</p>`,()=>{
+  const subject=val('fquickSubject'),raw=val('fquickGrades');
   const tokens=raw.split(/[;,\\s]+/).filter(Boolean);
   const values=tokens.map(x=>Number(x.replace(',','.')));
   if(!subject)return alert('Укажи предмет.');
@@ -1283,6 +1283,6 @@ function aiScheduleApply(){
 
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
 (async()=>{await initializeCoreStorage();showPage('home');render()})();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=85',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=86',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
 </script>
 </body></html>
