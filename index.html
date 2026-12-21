@@ -507,24 +507,11 @@ function coreRecordCount(value){
  return ['lessons','grades','homework','events','notes','exceptions'].reduce((sum,key)=>sum+(Array.isArray(value[key])?value[key].length:0),0);
 }
 function dedupeImportedPhotoGrades(grades){
- const manual=[],batches=new Map();
- for(const grade of (Array.isArray(grades)?grades:[])){
-  if(!grade||!grade.photoHash){manual.push(grade);continue}
-  const subject=String(grade.subject||'').trim().toLocaleLowerCase('ru-RU').replace(/\s+/g,' ');
-  const value=Number(grade.value),date=grade.photoDateUnknown?'':String(grade.date||'');
-  const key=subject+'|'+value+'|'+date;
-  if(!batches.has(key))batches.set(key,new Map());
-  const byPhoto=batches.get(key),hash=String(grade.photoHash);
-  if(!byPhoto.has(hash))byPhoto.set(hash,[]);
-  byPhoto.get(hash).push(grade);
- }
- const kept=[...manual];
- for(const byPhoto of batches.values()){
-  let best=[];
-  for(const rows of byPhoto.values())if(rows.length>best.length)best=rows;
-  kept.push(...best);
- }
- return kept;
+ // Одинаковые предмет, значение и дата не доказывают, что это одна оценка:
+ // ученик может получить одинаковую оценку на разных работах и фотографиях.
+ // Повторный импорт того же файла отдельно блокируется по photoHash в gradePhotoAnalyze.
+ // Поэтому здесь ничего не объединяем и не удаляем — сохраняем каждую подтверждённую строку.
+ return Array.isArray(grades)?grades.slice():[];
 }
 async function initializeCoreStorage(){
  let stored=null,legacy=null;
