@@ -58,7 +58,7 @@ test('same-file re-import remains blocked by the existing fingerprint guards', (
   assert.match(source, /additions\.some\(x=>data\.grades\.some\(g=>g\.photoHash===x\.photoHash\))/);
 });
 
-test('invalid input still returns an empty list', () => {
+test('photo import requires explicit high confidence', () => {\n  assert.match(source, /String\\(x\\.confidence\\|\\|''\\)\\.toLowerCase\\(\\)==='high'/);\n});\n\ntest('invalid input still returns an empty list', () => {
   assert.deepEqual(dedupe(null), []);
   assert.deepEqual(dedupe({}), []);
 });
