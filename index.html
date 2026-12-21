@@ -873,7 +873,7 @@ function aiSystemPrompt(){
   quiz:' Режим проверки знаний: задавай по одному вопросу, не показывай ответ заранее; после ответа оценивай и объясняй.',
   exam:' Режим подготовки: разбивай темы на небольшие блоки, чередуй задания и разбор ошибок, не выдавай решение до попытки ученика.'
  };
- const actions=' Если пользователь явно просит создать запись, можешь предложить одно действие — домашнее задание или событие календаря — только через специальный маркер. Для задания нужны предмет и текст; срок необязателен. Для события нужны название и дата YYYY-MM-DD. Не придумывай значения и не предлагай действие по косвенному намёку. Если данных не хватает, уточни. При достаточных данных добавь в самом конце отдельной строкой ровно один маркер [[MOI_PARY_ACTION:{JSON}]] с JSON нужного типа. Это только предложение: запись создаётся исключительно после подтверждения пользователем. Никогда не заявляй, что действие уже выполнено.';
+ const actions=' Ты можешь предложить создать одну запись только если пользователь прямо просит добавить, создать, записать или сохранить её. Поддерживаемые типы: homework (нужны subject и text, due необязателен в YYYY-MM-DD), event (нужны title и date в YYYY-MM-DD, subject и description необязательны), grade (нужны subject и value от 1 до 5, date необязательна и тогда используется сегодня, comment необязателен), note (нужен text, title необязателен). Не придумывай предмет, оценку, текст или дату; если обязательных данных не хватает — задай один уточняющий вопрос. Предлагай только одно действие за ответ. Если данные полные, добавь в самом конце отдельной строкой ровно один маркер [[MOI_PARY_ACTION:{JSON}]] с JSON соответствующего типа. Маркер является предложением, а не выполнением: запись сохраняется только после явного подтверждения пользователем. Никогда не утверждай, что действие уже выполнено.';
  return base+(modes[aiTutorMode]||'')+actions;
 }
 function aiPrompt(text){const input=document.getElementById('aiInput');if(input){input.value=text;input.focus()}}
@@ -948,7 +948,7 @@ function aiAddBubble(role,text,imageData,pendingAction=null){
   const status=document.createElement('div');status.className='ai-action-status';status.setAttribute('aria-live','polite');
   actions.append(save,brief,steps,status);
   if(pendingAction){
-   const confirmAction=document.createElement('button');confirmAction.type='button';confirmAction.className='btn';confirmAction.textContent=pendingAction.type==='homework'?'＋ Добавить домашнее задание':'＋ Добавить событие';
+   const confirmAction=document.createElement('button');confirmAction.type='button';confirmAction.className='btn';confirmAction.textContent=({homework:'＋ Добавить домашнее задание',event:'＋ Добавить событие',grade:'＋ Добавить оценку',note:'＋ Сохранить заметку'})[pendingAction.type]||'＋ Выполнить действие';
    confirmAction.onclick=()=>aiConfirmPendingAction(pendingAction,confirmAction,status);
    actions.append(confirmAction);
   }
@@ -959,36 +959,55 @@ function aiAddBubble(role,text,imageData,pendingAction=null){
  area.scrollTop=area.scrollHeight;return bubble;
 }
 function aiExtractPendingAction(reply,userText){
- const explicit=/\b(добавь|добавить|создай|создать|запиши|записать|внеси|внести)\b/i.test(String(userText||''));
+ const explicit=/\b(добавь|добавить|создай|создать|запиши|записать|внеси|внести|сохрани|сохранить)\b/i.test(String(userText||''));
  if(!explicit)return {reply,pendingAction:null};
  const match=String(reply||'').match(/\[\[MOI_PARY_ACTION:(\{[\s\S]*?\})\]\]/);
  if(!match)return {reply,pendingAction:null};
- let action;try{action=JSON.parse(match[1])}catch(error){return {reply:String(reply).replace(match[0],'').trim(),pendingAction:null}}
  const clean=value=>String(value||'').trim().slice(0,500);
+ const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+'T12:00:00'));
+ let action;try{action=JSON.parse(match[1])}catch(error){return {reply:String(reply).replace(match[0],'').trim(),pendingAction:null}}
  if(action.type==='homework'){
   const subject=clean(action.subject),task=clean(action.text),due=clean(action.due);
-  if(!subject||!task||due&& !/^\d{4}-\d{2}-\d{2}$/.test(due))return {reply:String(reply).replace(match[0],'').trim(),pendingAction:null};
+  if(!subject||!task||due&&!validDate(due))return {reply:String(reply).replace(match[0],'').trim(),pendingAction:null};
   action={type:'homework',subject,text:task,due,done:false};
  }else if(action.type==='event'){
   const title=clean(action.title),date=clean(action.date),subject=clean(action.subject),description=clean(action.description);
-  if(!title||!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date+'T12:00:00')))return {reply:String(reply).replace(match[0],'').trim(),pendingAction:null};
+  if(!title||!validDate(date))return {reply:String(reply).replace(match[0],'').trim(),pendingAction:null};
   action={type:'event',title,date,subject,description};
+ }else if(action.type==='grade'){
+  const subject=clean(action.subject),value=Number(action.value),date=clean(action.date)||localDateKey(new Date()),comment=clean(action.comment);
+  if(!subject||!Number.isFinite(value)||value<1||value>5||!validDate(date))return {reply:String(reply).replace(match[0],'').trim(),pendingAction:null};
+  action={type:'grade',subject,value,date,comment};
+ }else if(action.type==='note'){
+  const title=clean(action.title)||'Без названия',noteText=clean(action.text);
+  if(!noteText)return {reply:String(reply).replace(match[0],'').trim(),pendingAction:null};
+  action={type:'note',title,text:noteText};
  }else return {reply:String(reply).replace(match[0],'').trim(),pendingAction:null};
  return {reply:String(reply).replace(match[0],'').trim(),pendingAction:action};
 }
 async function aiConfirmPendingAction(action,button,status){
- if(!action||!['homework','event'].includes(action.type))return;
- const label=action.type==='homework'?'домашнее задание по «'+action.subject+'»':'событие «'+action.title+'» на '+action.date;
+ const types=['homework','event','grade','note'];
+ if(!action||!types.includes(action.type))return;
+ const labels={
+  homework:'домашнее задание по «'+action.subject+'»',
+  event:'событие «'+action.title+'» на '+action.date,
+  grade:'оценку '+action.value+' по предмету «'+action.subject+'» за '+action.date,
+  note:'заметку «'+action.title+'»'
+ };
+ const label=labels[action.type];
  if(!confirm('Добавить '+label+' в приложение?'))return;
- const previous=action.type==='homework'?data.homework.slice():data.events.slice();
+ const collection={homework:'homework',event:'events',grade:'grades',note:'notes'}[action.type];
+ const previous=data[collection].slice();
  if(action.type==='homework')data.homework.push({id:uid(),subject:action.subject,text:action.text,due:action.due,done:false});
- else data.events.push({id:uid(),title:action.title,date:action.date,subject:action.subject,description:action.description});
+ else if(action.type==='event')data.events.push({id:uid(),title:action.title,date:action.date,subject:action.subject,description:action.description});
+ else if(action.type==='grade')data.grades.push({id:uid(),subject:action.subject,value:action.value,date:action.date,comment:action.comment});
+ else data.notes.unshift({id:uid(),title:action.title,text:action.text});
  button.disabled=true;button.textContent='Сохраняю…';
  try{
   await save();
   button.textContent='✓ Добавлено';if(status)status.textContent='Запись сохранена в приложении.';
  }catch(error){
-  if(action.type==='homework')data.homework=previous;else data.events=previous;
+  data[collection]=previous;
   button.disabled=false;button.textContent='Повторить добавление';
   if(status)status.textContent='Не удалось сохранить запись. Данные не добавлены.';
  }
@@ -1316,6 +1335,6 @@ function aiScheduleApply(){
 
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
 (async()=>{await initializeCoreStorage();showPage('home');render()})();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=88',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=89',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
 </script>
 </body></html>
