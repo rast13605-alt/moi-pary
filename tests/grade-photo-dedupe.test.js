@@ -59,7 +59,7 @@ test('same-file re-import remains blocked by the existing fingerprint guards', (
 });
 
 test('photo import requires explicit high confidence', () => {
-  assert.match(source, /String\\(x\\.confidence\\|\\|''\\)\\.toLowerCase\\(\\)==='high'/);
+  assert.ok(source.includes("String(x.confidence||'').toLowerCase()==='high'"));
 });
 
 test('invalid input still returns an empty list', () => {
