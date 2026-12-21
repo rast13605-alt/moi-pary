@@ -4,13 +4,13 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const source = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const match = source.match(/function dedupeImportedPhotoGrades\(grades\)\s*\{[\s\S]*?
-\}/);
-assert.ok(match, 'dedupeImportedPhotoGrades must exist in index.html');
+const start = source.indexOf('function dedupeImportedPhotoGrades(grades)');
+const end = source.indexOf('\n}', start) + 2;
+assert.ok(start >= 0 && end > 1, 'dedupeImportedPhotoGrades must exist in index.html');
+const functionSource = source.slice(start, end);
 
 const sandbox = {};
-vm.runInNewContext(`${match[0]}
-this.dedupeImportedPhotoGrades = dedupeImportedPhotoGrades;`, sandbox);
+vm.runInNewContext(`${functionSource}\nthis.dedupeImportedPhotoGrades = dedupeImportedPhotoGrades;`, sandbox);
 const dedupe = (rows) => JSON.parse(JSON.stringify(sandbox.dedupeImportedPhotoGrades(rows)));
 
 test('keeps equal grades from two different photos on the same known date', () => {
@@ -54,8 +54,8 @@ test('does not mutate the source array and returns a separate array', () => {
 });
 
 test('same-file re-import remains blocked by the existing fingerprint guards', () => {
-  assert.match(source, /data\.grades\.some\(x=>x\.photoHash===fingerprint\)\|\|fingerprints\.includes\(fingerprint\)/);
-  assert.match(source, /additions\.some\(x=>data\.grades\.some\(g=>g\.photoHash===x\.photoHash\))/);
+  assert.ok(source.includes('data.grades.some(x=>x.photoHash===fingerprint)||fingerprints.includes(fingerprint)'));
+  assert.ok(source.includes('additions.some(x=>data.grades.some(g=>g.photoHash===x.photoHash))'));
 });
 
 test('photo import requires explicit high confidence', () => {
