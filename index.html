@@ -689,7 +689,7 @@ async function gradePhotoAnalyze(input){
     const jsonStart=clean.indexOf('{'),jsonEnd=clean.lastIndexOf('}');if(jsonStart<0||jsonEnd<=jsonStart)throw new Error('ИИ вернул непонятный формат.');
     const parsed=JSON.parse(clean.slice(jsonStart,jsonEnd+1));
     if(gradePhotoIdentity&&parsed.identityMatched!==true){identityNotFound=true;continue}
-    const rows=(Array.isArray(parsed.grades)?parsed.grades:[]).filter(x=>x&&String(x.subject||'').trim()&&Number.isInteger(Number(x.value))&&Number(x.value)>=1&&Number(x.value)<=5&&String(x.confidence||'high').toLowerCase()!=='low').slice(0,100);
+    const rows=(Array.isArray(parsed.grades)?parsed.grades:[]).filter(x=>x&&String(x.subject||'').trim()&&Number.isInteger(Number(x.value))&&Number(x.value)>=1&&Number(x.value)<=5&&String(x.confidence||'').toLowerCase()==='high').slice(0,100);
     if(rows.length){fingerprints.push(fingerprint);rows.forEach(x=>allRows.push({...x,_photoHash:fingerprint}))}
    }catch(photoError){console.warn('Не удалось распознать фотографию '+(i+1),photoError)}
   }
