@@ -1,0 +1,23 @@
+name: App data query tests
+
+on:
+  pull_request:
+    paths:
+      - index.html
+      - app-data-queries.js
+      - service-worker.js
+      - tests/**
+      - .github/workflows/app-data-queries-tests.yml
+  push:
+    branches:
+      - feat/ai-app-data-queries
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/*.test.cjs
