@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- moi-pary-build:94 -->
+<!-- moi-pary-build:95 -->
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
@@ -372,6 +372,7 @@ button::-moz-focus-inner{border:0!important}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+.ai-history-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.ai-library-note{padding:10px 0;border-bottom:1px solid #684b83}.ai-library-note summary{cursor:pointer;font-weight:700}.ai-library-note-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}#aiLibraryStatus[hidden]{display:none!important}
 </style>
 <script>window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['$$','$$'],['\[','\]']]},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};</script>
 <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
@@ -426,6 +427,7 @@ button::-moz-focus-inner{border:0!important}
  <div class="ai-chat panel">
   <div id="aiMessages" class="ai-messages"><div class="ai-welcome"><div class="ai-welcome-icon">✦</div><b>Привет! Я твой помощник</b><p>Могу объяснять сложные темы и помогать разбираться с заданиями.</p><span class="pill">ИИ подключён</span></div></div>
   <div class="ai-setup-note" id="aiSetupNote">Задай вопрос — помощник ответит. Не отправляй личные данные и пароли.</div>
+  <div id="aiLibraryStatus" class="notice" hidden><span data-message></span> <button type="button" class="btn secondary small" onclick="aiHistorySave()">Повторить сохранение</button> <button type="button" class="btn secondary small" onclick="aiExportCurrentChat()">Скачать текущий чат</button> <button type="button" class="btn secondary small" onclick="aiLibraryExport()">Экспорт библиотеки</button></div>
   <div id="aiImagePreview" class="ai-image-preview" hidden></div>
   <form class="ai-composer" onsubmit="aiSend(event)">
    <input id="aiImageInput" type="file" accept="image/*" multiple hidden onchange="aiChooseImage(event)">
@@ -436,7 +438,7 @@ button::-moz-focus-inner{border:0!important}
    <button class="ai-send" type="submit" aria-label="Отправить сообщение">➤</button>
   </form>
  </div>
- <div class="panel" style="margin-top:14px"><div class="row"><b>✦ Дополнительные ИИ-инструменты</b><span class="pill">НОВОЕ</span></div><div class="tiny" style="margin:6px 0 12px">Отдельные инструменты для фотографий и рукописных материалов.</div><div class="tiles"><button class="tile" type="button" onclick="aiOpenTool('handwriting')"><span class="ico">✍️</span><strong>Проверка почерка</strong><small>Распознать и проверить решение</small></button><button class="tile" type="button" onclick="aiOpenTool('formula')"><span class="ico">∑</span><strong>Определитель формул</strong><small>Объяснить формулу и обозначения</small></button><button class="tile ai-notes-tile" type="button" onclick="aiOpenNotesTool()"><span class="ico">📒</span><strong>Конспект из фото</strong><small>Превратить страницу в аккуратные заметки</small></button></div></div><div class="ai-tutor-panel"><div class="ai-tutor-title"><b>✦ Режимы обучения</b><span class="pill">РЕПЕТИТОР</span></div><div class="ai-tutor-sub">Выбери формат — ИИ будет не просто отвечать, а вести тебя через обучение.</div><div class="ai-tutor-grid"><button class="ai-tutor-mode" type="button" onclick="aiStartTutorMode('learn')"><span class="ico">🎓</span><b>Обучи меня</b><small>Тема с нуля, маленькими шагами</small></button><button class="ai-tutor-mode" type="button" onclick="aiStartTutorMode('quiz')"><span class="ico">🧠</span><b>Проверь знания</b><small>Вопросы по одному и разбор ошибок</small></button><button class="ai-tutor-mode" type="button" onclick="aiStartTutorMode('exam')"><span class="ico">📝</span><b>Подготовка</b><small>Тренировка перед контрольной</small></button></div></div>
+ <div class="panel" style="margin-top:14px"><div class="row"><b>✦ Дополнительные ИИ-инструменты</b><span class="pill">НОВОЕ</span></div><div class="tiny" style="margin:6px 0 12px">Отдельные инструменты для фотографий и рукописных материалов.</div><div class="tiles"><button class="tile" type="button" onclick="aiOpenTool('handwriting')"><span class="ico">✍️</span><strong>Проверка почерка</strong><small>Распознать и проверить решение</small></button><button class="tile" type="button" onclick="aiOpenTool('formula')"><span class="ico">∑</span><strong>Определитель формул</strong><small>Объяснить формулу и обозначения</small></button><button class="tile ai-notes-tile" type="button" onclick="aiOpenNotesTool()"><span class="ico">📒</span><strong>Конспект из фото</strong><small>Превратить страницу в аккуратные заметки</small><button class="tile ai-notes-tile" type="button" onclick="aiOpenSavedNotes()"><span class="ico">📚</span><strong>Сохранённые ИИ-конспекты</strong><small>Просмотр, экспорт и восстановление</small></button></div></div><div class="ai-tutor-panel"><div class="ai-tutor-title"><b>✦ Режимы обучения</b><span class="pill">РЕПЕТИТОР</span></div><div class="ai-tutor-sub">Выбери формат — ИИ будет не просто отвечать, а вести тебя через обучение.</div><div class="ai-tutor-grid"><button class="ai-tutor-mode" type="button" onclick="aiStartTutorMode('learn')"><span class="ico">🎓</span><b>Обучи меня</b><small>Тема с нуля, маленькими шагами</small></button><button class="ai-tutor-mode" type="button" onclick="aiStartTutorMode('quiz')"><span class="ico">🧠</span><b>Проверь знания</b><small>Вопросы по одному и разбор ошибок</small></button><button class="ai-tutor-mode" type="button" onclick="aiStartTutorMode('exam')"><span class="ico">📝</span><b>Подготовка</b><small>Тренировка перед контрольной</small></button></div></div>
 <div class="ai-suggestions"><div class="actions"><button type="button" class="btn secondary small" onclick="aiClearChat()">Очистить чат</button></div><div class="tiny">ЧЕМ Я СМОГУ ПОМОЧЬ</div><div class="ai-chips"><button type="button" onclick="aiPrompt('Объясни тему простыми словами')">Объяснить тему</button><button type="button" onclick="aiPrompt('Помоги решить задачу пошагово')">Решить задачу</button><button type="button" onclick="aiPrompt('Сделай краткий конспект по теме')">Краткий конспект</button></div></div>
 </section>
 </main>
@@ -451,11 +453,13 @@ button::-moz-focus-inner{border:0!important}
 
 </nav>
 <div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()"><div class="modal"><div id="modalContent"></div></div></div>
-<script src="./app-data-queries.js?v=94"></script>
-<script src="./app-storage.js?v=94"></script>
-<script src="./study-insights.js?v=94"></script>
+<script src="./ai-library.js?v=95"></script>
+<script src="./ai-library-ui.js?v=95"></script>
+<script src="./app-data-queries.js?v=95"></script>
+<script src="./app-storage.js?v=95"></script>
+<script src="./study-insights.js?v=95"></script>
 <script>
-if(![globalThis.MoiParyAppQueries,globalThis.MoiParyStorage,globalThis.MoiParyStudyInsights].every(module=>module?.BUILD===94)){
+if(![globalThis.MoiParyAiLibrary,globalThis.MoiParyAiLibraryUI,globalThis.MoiParyAppQueries,globalThis.MoiParyStorage,globalThis.MoiParyStudyInsights].every(module=>module?.BUILD===95)){
  document.getElementById("coreLoading").textContent="Версии приложения не совпадают. Подключись к сети и перезагрузи страницу.";
  throw Error("Несогласованная версия приложения.");
 }
@@ -1112,16 +1116,6 @@ function importData(e){
 let aiMessages=[];
 let aiBusy=false;
 let aiSelectedImages=[];
-let aiHistoryActiveId=null;
-const AI_HISTORY_KEY='moi_pary_ai_history_v1';
-function aiHistoryRead(){try{const value=JSON.parse(localStorage.getItem(AI_HISTORY_KEY)||'[]');return Array.isArray(value)?value:[]}catch(error){return[]}}
-function aiHistorySafeMessages(messages){return(messages||[]).map(message=>{let content=message.content;if(Array.isArray(content)){const texts=content.filter(part=>part&&part.type==='text').map(part=>part.text||'');if(content.some(part=>part&&part.type==='image_url'))texts.push('[Фото было прикреплено]');content=texts.join(String.fromCharCode(10))||'[Фото было прикреплено]'}return{role:message.role,content:String(content||'')}})}
-function aiHistorySave(){if(!aiMessages.length)return;const list=aiHistoryRead(),messages=aiHistorySafeMessages(aiMessages);let item=list.find(entry=>entry.id===aiHistoryActiveId);const first=messages.find(message=>message.role==='user');if(!item){item={id:aiHistoryActiveId||('chat_'+Date.now()),created:Date.now()};aiHistoryActiveId=item.id;list.unshift(item)}item.updated=Date.now();item.title=(first?.content||'Новая переписка').replace(/\s+/g,' ').slice(0,72);item.messages=messages;try{localStorage.setItem(AI_HISTORY_KEY,JSON.stringify(list.slice(0,30)))}catch(error){try{list.forEach(entry=>{entry.messages=(entry.messages||[]).slice(-12)});localStorage.setItem(AI_HISTORY_KEY,JSON.stringify(list.slice(0,15)))}catch(secondError){console.warn('Не удалось сохранить историю ИИ',secondError)}}}
-function aiHistoryDate(value){try{return new Date(value).toLocaleString('ru-RU',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}catch(error){return''}}
-function aiStartNewChat(){if(aiBusy){alert('Дождись, пока ИИ закончит ответ.');return}aiMessages=[];aiHistoryActiveId=null;aiTutorMode='standard';const modeNote=document.getElementById('aiSetupNote');if(modeNote)modeNote.textContent='Задай вопрос — помощник ответит. Не отправляй личные данные и пароли.';aiRemoveImage();const area=document.getElementById('aiMessages');if(area)area.innerHTML='<div class="ai-welcome"><div class="ai-welcome-icon">✦</div><b>Привет! Я твой помощник</b><p>Могу объяснять сложные темы и помогать разбираться с заданиями.</p><span class="pill">ИИ подключён</span></div>';const input=document.getElementById('aiInput');if(input)input.value=''}
-function aiLoadHistory(id){if(aiBusy){alert('Дождись, пока ИИ закончит ответ.');return}const item=aiHistoryRead().find(entry=>entry.id===id);if(!item)return;aiHistoryActiveId=item.id;aiMessages=(item.messages||[]).map(message=>({role:message.role,content:message.content}));aiRemoveImage();const area=document.getElementById('aiMessages');if(area){area.innerHTML='';if(!aiMessages.length){aiStartNewChat()}else aiMessages.forEach(message=>aiAddBubble(message.role==='user'?'user':'assistant',message.content))}document.getElementById('aiHistoryOverlay')?.remove()}
-function aiDeleteHistory(id){const next=aiHistoryRead().filter(entry=>entry.id!==id);try{localStorage.setItem(AI_HISTORY_KEY,JSON.stringify(next))}catch(error){}if(aiHistoryActiveId===id)aiHistoryActiveId=null;aiOpenHistory()}
-function aiOpenHistory(){document.getElementById('aiHistoryOverlay')?.remove();const overlay=document.createElement('div');overlay.id='aiHistoryOverlay';overlay.className='ai-history-overlay';overlay.onclick=event=>{if(event.target===overlay)overlay.remove()};const panel=document.createElement('div');panel.className='ai-history-panel';const head=document.createElement('div');head.className='ai-history-head';const title=document.createElement('h3');title.textContent='История переписок';const actions=document.createElement('div');actions.className='ai-history-actions';const fresh=document.createElement('button');fresh.textContent='＋ Новая';fresh.onclick=()=>{aiStartNewChat();overlay.remove()};const close=document.createElement('button');close.textContent='✕';close.setAttribute('aria-label','Закрыть');close.onclick=()=>overlay.remove();actions.append(fresh,close);head.append(title,actions);panel.append(head);const list=aiHistoryRead();if(!list.length){const empty=document.createElement('div');empty.className='ai-history-empty';empty.textContent='Здесь появятся твои предыдущие переписки.';panel.append(empty)}else list.forEach(item=>{const row=document.createElement('div');row.className='ai-history-item';const open=document.createElement('button');open.className='ai-history-open';const name=document.createElement('span');name.className='ai-history-title';name.textContent=item.title||'Переписка';const date=document.createElement('span');date.className='ai-history-date';date.textContent=aiHistoryDate(item.updated||item.created);open.append(name,date);open.onclick=()=>aiLoadHistory(item.id);const remove=document.createElement('button');remove.textContent='Удалить';remove.onclick=()=>aiDeleteHistory(item.id);row.append(open,remove);panel.append(row)});overlay.append(panel);document.body.append(overlay)}
 let aiTutorMode='standard';
 function aiStartTutorMode(mode){
  if(aiBusy)return alert('Дождись ответа ИИ, затем выбери режим.');
@@ -1344,12 +1338,12 @@ async function aiSend(event){
  if(text||!imageData.length)userContent.push({type:'text',text:text||'Реши задание на фотографии. Объясни ход решения.'});
  imageData.forEach(src=>userContent.push({type:'image_url',image_url:{url:src}}));
  aiMessages.push({role:'user',content:imageData.length?userContent:(text)});
- aiHistorySave();
  aiBusy=true;
  const send=input.form?.querySelector('.ai-send');if(send)send.disabled=true;
  const attach=input.form?.querySelector('.ai-attach'),camera=input.form?.querySelector('.ai-camera');if(attach)attach.disabled=true;if(camera)camera.disabled=true;
  const pending=aiAddBubble('assistant','Думаю…');
  try{
+  await aiHistorySave();
   const appContext=await aiBuildContext(text);
   const response=await fetch('https://moi-pary-ai.vladonik222.workers.dev',{
    method:'POST',headers:{'Content-Type':'application/json'},
@@ -1360,11 +1354,11 @@ async function aiSend(event){
   pending.remove();
   const extracted=aiExtractPendingAction(data.reply,text);
   const assistantReply=extracted.reply||'Готово. Проверь предложенное действие ниже.';
-  aiMessages.push({role:'assistant',content:assistantReply});aiHistorySave();
+  aiMessages.push({role:'assistant',content:assistantReply});await aiHistorySave();
   aiAddBubble('assistant',assistantReply,null,extracted.pendingAction);
  }catch(error){
   pending.textContent='Не удалось получить ответ: '+(error.message||'ошибка соединения')+'. Попробуй ещё раз.';
-  aiHistorySave();
+  await aiHistorySave();
  }finally{
   aiBusy=false;if(send)send.disabled=false;if(attach)attach.disabled=false;if(camera)camera.disabled=false;area.scrollTop=area.scrollHeight;input.focus();
  }
@@ -1491,15 +1485,12 @@ function aiOpenNotesTool(){
      const summary=await aiNotesTextRequest('Составь краткий, аккуратно структурированный учебный конспект ИСКЛЮЧИТЕЛЬНО из текста между маркерами. Не используй внешние знания и не исправляй факты. Запрещено добавлять любые даты, имена, названия учреждений, события, причины или выводы, которых буквально нет в исходном тексте. Сохраняй все даты и числа без изменений. Если исходный текст неполный или неясный, оставь пометку о неясности, не заполняй пробелы. Можно сократить повторы, но нельзя менять смысл. Заголовок формулируй только по явно указанной теме. Верни Markdown: заголовок, основные мысли списком, термины (только если они есть в тексте), краткий итог (только если его можно составить без новых фактов).\n\n--- НАЧАЛО ПОДТВЕРЖДЁННОГО ТЕКСТА ---\n'+approved+'\n--- КОНЕЦ ПОДТВЕРЖДЁННОГО ТЕКСТА ---');
      const safe=aiFormatText(summary);
      content.innerHTML='<h3>'+title+'</h3><p class="notice">Шаг 2 из 2 · Конспект создан из подтверждённой расшифровки.</p><div class="ai-notes-result" style="max-height:48vh;overflow:auto;line-height:1.6;padding:4px 1px">'+safe+'</div><details style="margin-top:12px"><summary>Показать исходную расшифровку</summary><div style="white-space:pre-wrap;margin-top:8px">'+esc(approved)+'</div></details><div class="modal-actions"><button class="btn secondary" type="button" onclick="closeModal()">Готово</button><button class="btn" type="button" id="aiNotesSave">Сохранить конспект</button></div><div id="aiNotesSaveStatus" class="notice" aria-live="polite"></div>';
-     document.getElementById('aiNotesSave').onclick=()=>{
-      try{
-       const key='moiParyAiNotes',items=JSON.parse(localStorage.getItem(key)||'[]');
-       const heading=(summary.split(/\r?\n/).map(x=>x.replace(/^#+\s*/, '').trim()).find(Boolean)||'Новый конспект').slice(0,90);
-       items.unshift({id:Date.now(),title:heading,text:summary,transcription:approved,createdAt:new Date().toISOString()});
-       localStorage.setItem(key,JSON.stringify(items.slice(0,50)));
-       document.getElementById('aiNotesSaveStatus').textContent='✓ Конспект и расшифровка сохранены на этом устройстве.';
-       document.getElementById('aiNotesSave').textContent='Сохранено';document.getElementById('aiNotesSave').disabled=true;
-      }catch(error){document.getElementById('aiNotesSaveStatus').textContent='Не удалось сохранить. Возможно, не хватает памяти.'}
+     const heading=(summary.split(/\r?\n/).map(x=>x.replace(/^#+\s*/, '').trim()).find(Boolean)||'Новый конспект').slice(0,90);
+      const note={id:'note_'+aiLibraryNewId(),title:heading,text:summary,transcription:approved,createdAt:new Date().toISOString()};
+     document.getElementById('aiNotesSave').onclick=async()=>{
+      const button=document.getElementById('aiNotesSave'),status=document.getElementById('aiNotesSaveStatus');button.disabled=true;
+      try{await aiSaveLibraryNote(note);status.textContent='✓ Конспект и расшифровка сохранены.';button.textContent='Сохранено'}
+      catch(error){status.textContent='Не удалось сохранить конспект. Исходные данные не изменены. '+(error.message||'');button.disabled=false}
      };
     }catch(error){alert(error.message||'Не удалось создать конспект.');btn.disabled=false;btn.textContent='Создать конспект'}
    };
@@ -1635,6 +1626,6 @@ function aiScheduleApply(){
 
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
 const coreReady=(async()=>{try{if(await initializeCoreStorage()){showPage('home');render();void coreUpdateRestoreNotice()}}finally{document.getElementById('coreLoading')?.remove()}})();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=94',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=95',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
 </script>
 </body></html>

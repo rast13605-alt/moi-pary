@@ -51,7 +51,38 @@ async function main(){
   await new Promise(resolve=>{el.onload=resolve;document.body.appendChild(el)});
   await el.contentWindow.eval('coreReady');return el.contentWindow;
  }
+ const legacyChats=Array.from({length:37},(_,i)=>({id:'old'+i,title:'Чат '+i,created:i,
+  messages:[{role:'user',content:'Вопрос '+i}]}));
+ const legacyNotes=Array.from({length:57},(_,i)=>({id:i,title:'Конспект '+i,text:'Текст '+i,transcription:'Источник'}));
+ const originalChats=JSON.stringify(legacyChats),originalNotes=JSON.stringify(legacyNotes);
+ localStorage.setItem('moi_pary_ai_history_v1',originalChats);
+ localStorage.setItem('moiParyAiNotes',originalNotes);
  const [a,b]=await Promise.all([frame(),frame()]);
+ await Promise.all([a.eval('aiLibraryReady()'),b.eval('aiLibraryReady()')]);
+ check((await a.eval('(async()=> (await aiLibraryReady()).listChats())()')).length===37,'legacy chats were lost');
+ check((await b.eval('(async()=> (await aiLibraryReady()).listNotes())()')).length===57,'legacy notes were lost');
+ check(localStorage.getItem('moi_pary_ai_history_v1')===originalChats&&localStorage.getItem('moiParyAiNotes')===originalNotes,
+  'migration changed legacy storage');
+ await a.eval('aiOpenSavedNotes()');
+ check(a.document.querySelectorAll('.ai-library-note').length===57,'saved notes viewer omitted records');
+ a.document.getElementById('aiHistoryOverlay').remove();
+ await a.eval('aiOpenHistory()');
+ check(a.document.querySelectorAll('.ai-history-item').length===37,'history viewer omitted records');
+ a.document.getElementById('aiHistoryOverlay').remove();
+ const aiExport=await a.eval('(async()=> (await aiLibraryReady()).exportBundle("notes"))()');
+ check(aiExport.notes.length===57&&aiExport.notes[0].transcription==='Источник','notes export omitted content');
+ b.__aiExport=aiExport;
+ await b.eval('(async()=> (await aiLibraryReady()).restoreBundle(__aiExport))()');
+ check((await b.eval('(async()=> (await aiLibraryReady()).listNotes())()')).length===57,'restore duplicated notes');
+ const aiWrites=await Promise.all([
+  a.eval('(async()=> (await aiLibraryReady()).saveChat({id:"race",messages:[{role:"user",content:"A"}]}))()'),
+  b.eval('(async()=> (await aiLibraryReady()).saveChat({id:"race",messages:[{role:"user",content:"B"}]}))()')]);
+ check(aiWrites[0].id!==aiWrites[1].id,'concurrent chat updates overwrote a branch');
+ await a.eval('aiLoadHistory('+JSON.stringify(aiWrites[0].id)+')');
+ check(a.eval('aiMessages[0].content')==='A','loading a saved chat failed');
+ await a.eval('(async()=>{aiMessages.push({role:"assistant",content:"Ответ"});return aiHistorySave()})()');
+ check((await b.eval('(async()=> (await aiLibraryReady()).getChat('+JSON.stringify(aiWrites[0].id)+'))()')).messages.length===2,
+  'chat continuation was not persisted across tabs');
  check(a.eval('data.grades[0].photoDateUnknown')===true,'application lost grade metadata');
  check((await a.eval('photoGetAll()')).some(p=>p.id==='legacy-keep'),'legacy media was not migrated');
  await a.eval("coreDrafts.push({data:{...data},downloaded:false});coreDownloadJson=(value)=>{window.savedDraft=value};coreDownloadDraft(0)");
@@ -139,7 +170,7 @@ async function main(){
  await fetch('/test-offline',{method:'POST',body:'on'});
  try{
   const offline=await frame();
-  check(offline.eval('!!globalThis.MoiParyStudyInsights&&!!globalThis.MoiParyStorage&&!!globalThis.MoiParyAppQueries'),
+  check(offline.eval('!!globalThis.MoiParyStudyInsights&&!!globalThis.MoiParyStorage&&!!globalThis.MoiParyAppQueries&&!!globalThis.MoiParyAiLibrary&&!!globalThis.MoiParyAiLibraryUI'),
    'offline modules did not load together');
   check(offline.eval('data.grades[0].photoDateUnknown')===true,'offline state did not load');
  }finally{await fetch('/test-offline',{method:'POST',body:'off'})}
@@ -154,7 +185,7 @@ async function main(){
  check(repaired.status==='ready','valid copy could not be restored');
  const archives=await indexed.recoveries(),raw=archives.find(x=>x.copies?.indexed?.grades?.[0]===1n);
  check(raw&&raw.copies.indexed.self===raw.copies.indexed,'damaged IndexedDB copy was not archived intact');
- await report('pass','PASS: concurrent tabs, stale editor, backup restore, interrupted restore and offline build');
+ await report('pass','PASS: AI library migration and restore, concurrent tabs, stale editor, backup restore, interrupted restore and offline build');
 }
 main().catch(e=>report('fail','FAIL: '+(e.stack||e.message)));
 </script>`;
@@ -171,6 +202,8 @@ const server=http.createServer((req,res)=>{
  if(offline){req.socket.destroy();return}
  const routes={'/':page,
   '/index.html':()=>fs.readFileSync(path.join(root,'index.html'),'utf8'),
+  '/ai-library.js':()=>fs.readFileSync(path.join(root,'ai-library.js'),'utf8'),
+  '/ai-library-ui.js':()=>fs.readFileSync(path.join(root,'ai-library-ui.js'),'utf8'),
   '/app-data-queries.js':()=>fs.readFileSync(path.join(root,'app-data-queries.js'),'utf8'),
   '/app-storage.js':()=>fs.readFileSync(path.join(root,'app-storage.js'),'utf8'),
   '/study-insights.js':()=>fs.readFileSync(path.join(root,'study-insights.js'),'utf8'),

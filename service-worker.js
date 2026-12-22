@@ -1,6 +1,6 @@
-const BUILD = 94;
+const BUILD = 95;
 const CACHE_NAME = 'moi-pary-v' + BUILD;
-const MODULES = ['app-data-queries.js', 'app-storage.js', 'study-insights.js'];
+const MODULES = ['ai-library.js', 'ai-library-ui.js', 'app-data-queries.js', 'app-storage.js', 'study-insights.js'];
 const ASSETS = ['./manifest.json', './icons/icon.svg', ...MODULES.map(name => './' + name + '?v=' + BUILD)];
 
 async function installBuild() {
