@@ -1,0 +1,42 @@
+name: App data query tests
+
+on:
+  pull_request:
+    paths:
+      - index.html
+      - app-data-queries.js
+      - app-storage.js
+      - study-insights.js
+      - service-worker.js
+      - tests/**
+      - .github/workflows/app-data-queries-tests.yml
+  push:
+    branches:
+      - feat/ai-app-data-queries
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test
+      - name: Locate Chrome
+        shell: bash
+        run: |
+          chrome="$(command -v google-chrome-stable || command -v google-chrome)"
+          "$chrome" --version
+          echo "CHROME_PATH=$chrome" >> "$GITHUB_ENV"
+      - name: Browser storage tests
+        run: node tests/app-data-storage.browser.cjs
+        env:
+          MOI_PARY_BROWSER_LOG_DIR: ${{ runner.temp }}/moi-pary-browser-logs
+      - name: Upload browser diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-diagnostics
+          path: ${{ runner.temp }}/moi-pary-browser-logs
+          if-no-files-found: warn
