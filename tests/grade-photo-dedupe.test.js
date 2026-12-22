@@ -14,7 +14,8 @@ function loadFunction(name, args) {
   return sandbox.fn;
 }
 const dedupe = loadFunction('dedupeImportedPhotoGrades');
-const alreadyImported = loadFunction('gradePhotoAlreadyImported');
+const matchesHash = loadFunction('photoGradeMatchesHash');
+const alreadySelected = loadFunction('gradePhotoAlreadySelected');
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
 test('keeps equal grades from two different photos on the same known date', () => {
@@ -57,14 +58,17 @@ test('does not mutate the source array and returns a separate array', () => {
   assert.deepEqual(plain(rows), [{ id: 'a', subject: 'География', value: 5, photoHash: 'photo-a' }]);
 });
 
-test('blocks re-import of a photo already stored in grades', () => {
-  assert.equal(alreadyImported('same-file-hash', [], [{ photoHash: 'same-file-hash' }]), true);
-  assert.equal(alreadyImported('new-file-hash', [], [{ photoHash: 'same-file-hash' }]), false);
+test('matches only hashes belonging to the selected photo', () => {
+  const row = { _photoHash: 'sha', _photoHashes: ['sha', 'fallback'] };
+  assert.equal(matchesHash(row, 'sha'), true);
+  assert.equal(matchesHash(row, 'fallback'), true);
+  assert.equal(matchesHash(row, 'other'), false);
 });
 
 test('blocks a duplicate file selected twice in one import batch', () => {
-  assert.equal(alreadyImported('same-file-hash', ['same-file-hash'], []), true);
-  assert.equal(alreadyImported('different-file-hash', ['same-file-hash'], []), false);
+  const seen = new Set(['same-file-hash']);
+  assert.equal(alreadySelected(['same-file-hash'], seen), true);
+  assert.equal(alreadySelected(['different-file-hash'], seen), false);
 });
 
 test('photo import requires explicit high confidence', () => {

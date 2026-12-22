@@ -25,4 +25,4 @@ jobs:
         with:
           node-version: 22
       - name: Run grade photo regression tests
-        run: node --test tests/grade-photo-dedupe.test.js
+        run: node --test tests/*.test.js

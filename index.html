@@ -509,7 +509,7 @@ function coreRecordCount(value){
 function dedupeImportedPhotoGrades(grades){
  // Одинаковые предмет, значение и дата не доказывают, что это одна оценка:
  // ученик может получить одинаковую оценку на разных работах и фотографиях.
- // Повторный импорт того же файла отдельно блокируется по photoHash в gradePhotoAnalyze.
+ // Повторный импорт проверяется отдельно для каждой строки фотографии.
  // Поэтому здесь ничего не объединяем и не удаляем — сохраняем каждую подтверждённую строку.
  return Array.isArray(grades)?grades.slice():[];
 }
@@ -663,12 +663,92 @@ let gradePhotoBusy=false;
 async function gradePhotoFingerprint(file){
  const bytes=await file.arrayBuffer();
  if(globalThis.crypto&&crypto.subtle){const digest=await crypto.subtle.digest('SHA-256',bytes);return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('')}
- let hash=2166136261;const view=new Uint8Array(bytes);for(let i=0;i<view.length;i++)hash=Math.imul(hash^view[i],16777619);
- return 'fallback-'+(hash>>>0).toString(16)+'-'+file.size;
+ return gradePhotoFallbackFingerprint(bytes,file.size);
 }
-function gradePhotoAlreadyImported(fingerprint,pendingFingerprints,grades){
- if(!fingerprint)return false;
- return (Array.isArray(grades)?grades:[]).some(x=>x&&x.photoHash===fingerprint)||(Array.isArray(pendingFingerprints)?pendingFingerprints:[]).includes(fingerprint);
+function gradePhotoFallbackFingerprint(bytes,size){
+ let hash=2166136261;const view=new Uint8Array(bytes);for(let i=0;i<view.length;i++)hash=Math.imul(hash^view[i],16777619);
+ return 'fallback-'+(hash>>>0).toString(16)+'-'+size;
+}
+async function gradePhotoFingerprintVariants(file){
+ const primary=await gradePhotoFingerprint(file);
+ if(primary.startsWith('fallback-'))return [primary];
+ return [primary,gradePhotoFallbackFingerprint(await file.arrayBuffer(),file.size)];
+}
+function normalizePhotoGradeSource(row){
+ const subject=String(row.subject||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+ const value=Number(row.value),rawDate=String(row.date||'').trim();
+ return {subject,value,date:/^\d{4}-\d{2}-\d{2}$/.test(rawDate)?rawDate:''};
+}
+function photoGradeMatchesHash(row,hash){
+ return !!hash&&(row._photoHash===hash||(Array.isArray(row._photoHashes)&&row._photoHashes.includes(hash)));
+}
+function buildPhotoGradeRows(rows,photoHash,photoHashes=[photoHash]){
+ const counts=new Map();
+ const result=(Array.isArray(rows)?rows:[]).map(row=>{
+  const source=normalizePhotoGradeSource(row),key=JSON.stringify([source.subject,source.value,source.date]);
+  const occurrence=(counts.get(key)||0)+1;counts.set(key,occurrence);
+  return {...row,_photoHash:photoHash,_photoHashes:photoHashes,photoRowSource:source,photoRowId:'v1:'+JSON.stringify([source.subject,source.value,source.date,occurrence])};
+ });
+ // A compact change indicator for the full recognition, independent of row order.
+ const text=JSON.stringify(result.map(row=>row.photoRowId).sort());
+ let hash=2166136261,second=5381;
+ for(let i=0;i<text.length;i++){hash=Math.imul(hash^text.charCodeAt(i),16777619);second=Math.imul(second,33)^text.charCodeAt(i)}
+ const photoRecognitionKey='v1:'+result.length+':'+(hash>>>0).toString(16)+':'+(second>>>0).toString(16);
+ return result.map(row=>({...row,photoRecognitionKey}));
+}
+function reconcilePhotoGradeRows(rows,grades){
+ const existing=Array.isArray(grades)?grades:[],input=Array.isArray(rows)?rows:[];
+ const matches=input.map(row=>existing.flatMap((grade,index)=>{
+  if(!grade||!photoGradeMatchesHash(row,grade.photoHash)||!row.photoRowId)return [];
+  const aliases=Array.isArray(grade.photoRowAliases)?grade.photoRowAliases:[];
+  return grade.photoRowId===row.photoRowId||aliases.includes(row.photoRowId)?[index]:[];
+ }));
+ const uses=new Map();matches.forEach(indices=>indices.forEach(index=>uses.set(index,(uses.get(index)||0)+1)));
+ const reserved=new Set();
+ matches.forEach(indices=>{if(indices.length===1&&uses.get(indices[0])===1)reserved.add(indices[0])});
+ return input.map((row,i)=>{
+  if(matches[i].length===1&&uses.get(matches[i][0])===1)return {...row,importStatus:'imported',candidateIndexes:[],matchedIndex:matches[i][0]};
+  const samePhoto=existing.flatMap((grade,index)=>grade&&photoGradeMatchesHash(row,grade.photoHash)?[index]:[]);
+  const candidates=samePhoto.filter(index=>!reserved.has(index));
+  const knownRecognition=samePhoto.some(index=>{
+   const grade=existing[index],keys=Array.isArray(grade.photoRecognitionKeys)?grade.photoRecognitionKeys:[];
+   return row.photoRecognitionKey&&(grade.photoRecognitionKey===row.photoRecognitionKey||keys.includes(row.photoRecognitionKey));
+  });
+  return {...row,importStatus:candidates.length||(samePhoto.length&&!knownRecognition)?'needsReview':'new',candidateIndexes:candidates};
+ });
+}
+function planPhotoGradeImport(rows,grades,decisions){
+ const checked=reconcilePhotoGradeRows(rows,grades),addIndexes=[],links=[],used=new Set();
+ checked.forEach((row,rowIndex)=>{
+  const decision=(decisions||[])[rowIndex]||{action:'skip'};
+  if(decision.action==='skip')return;
+  if(decision.action==='add'){
+   if(row.importStatus==='imported'||(row.importStatus==='needsReview'&&!decision.confirmed))throw new Error('Требуется сверка строки.');
+   addIndexes.push(rowIndex);return;
+  }
+  if(decision.action==='link'){
+   if(!decision.confirmed||row.importStatus!=='needsReview'||!row.candidateIndexes.includes(decision.index)||used.has(decision.index))throw new Error('Неоднозначное соответствие строки.');
+   used.add(decision.index);links.push({rowIndex,gradeIndex:decision.index});return;
+  }
+  throw new Error('Неизвестное действие для строки.');
+ });
+ return {addIndexes,links};
+}
+function applyPhotoGradeLinks(grades,rows,links){
+ const result=grades.slice();
+ links.forEach(({rowIndex,gradeIndex})=>{
+  const grade=result[gradeIndex],row=rows[rowIndex];
+  if(!grade||!row||!photoGradeMatchesHash(row,grade.photoHash))throw new Error('Запись для сверки изменилась.');
+  if(!grade.photoRowId)result[gradeIndex]={...grade,photoRowId:row.photoRowId,photoRowSource:row.photoRowSource,photoRecognitionKey:row.photoRecognitionKey};
+  else if(grade.photoRowId!==row.photoRowId){
+   const aliases=Array.isArray(grade.photoRowAliases)?grade.photoRowAliases:[];
+   result[gradeIndex]={...grade,photoRowAliases:[...new Set([...aliases,row.photoRowId])],photoRecognitionKeys:[...new Set([...(Array.isArray(grade.photoRecognitionKeys)?grade.photoRecognitionKeys:[]),row.photoRecognitionKey].filter(Boolean))]};
+  }
+ });
+ return result;
+}
+function gradePhotoAlreadySelected(variants,seenFingerprints){
+ return Array.isArray(variants)&&variants.some(hash=>hash&&seenFingerprints.has(hash));
 }
 async function gradePhotoAnalyze(input){
  if(gradePhotoBusy)return;
@@ -679,12 +759,13 @@ async function gradePhotoAnalyze(input){
  const status=document.createElement('div');status.className='notice';status.textContent='Подготовка фотографий…';
  const section=document.getElementById('grades');section.querySelector('.section-head').after(status);
  try{
-  const knownSubjects=subjects(),allRows=[],fingerprints=[];let identityNotFound=false;
+  const knownSubjects=subjects(),allRows=[],fingerprints=[],seenFingerprints=new Set();let identityNotFound=false;
   for(let i=0;i<files.length;i++){
    const file=files[i];
    status.textContent='Распознаю фотографию '+(i+1)+' из '+files.length+'…';
-   const fingerprint=await gradePhotoFingerprint(file);
-   if(gradePhotoAlreadyImported(fingerprint,fingerprints,data.grades))continue;
+   const variants=await gradePhotoFingerprintVariants(file);
+   if(gradePhotoAlreadySelected(variants,seenFingerprints))continue;
+   const fingerprint=variants.find(hash=>data.grades.some(grade=>grade&&grade.photoHash===hash))||variants[0];
    try{
     const imageData=await aiReadImageFile(file);
     const identityInstruction=gradePhotoIdentity?' ПРАВИЛО ВЫБОРА УЧЕНИКА: сначала определи тип интерфейса на изображении. 1) Если это общий журнал/ведомость/таблица группы, где одновременно показаны несколько учеников или несколько ФИО, извлекай оценки ТОЛЬКО из строки ученика «'+gradePhotoIdentity.fullName+'» (номер по списку '+gradePhotoIdentity.listNumber+'). Используй ФИО как главный идентификатор, номер 26 — дополнительный ориентир; если они противоречат друг другу или нужная строка не видна/не читается, identityMatched:false и grades:[]. Никогда не бери соседние строки. 2) Если это личный экран Дневник.ру или другой личный кабинет, где отображаются только предметы и оценки текущего аккаунта одного ученика и нет списка разных учеников/ФИО, считай все показанные отдельные оценки оценками этого пользователя; НЕ ищи ФИО и НЕ применяй номер 26. В таком личном экране identityMatched:true. 3) Если по виду экрана нельзя понять, общий это журнал или личный кабинет, не угадывай: identityMatched:false и grades:[]. В JSON обязательно верни identityMatched:true только для однозначно определённого личного экрана или точно найденной строки; иначе identityMatched:false и grades:[].':'';
@@ -694,7 +775,7 @@ async function gradePhotoAnalyze(input){
     const parsed=JSON.parse(clean.slice(jsonStart,jsonEnd+1));
     if(gradePhotoIdentity&&parsed.identityMatched!==true){identityNotFound=true;continue}
     const rows=(Array.isArray(parsed.grades)?parsed.grades:[]).filter(x=>x&&String(x.subject||'').trim()&&Number.isInteger(Number(x.value))&&Number(x.value)>=1&&Number(x.value)<=5&&String(x.confidence||'').toLowerCase()==='high').slice(0,100);
-    if(rows.length){fingerprints.push(fingerprint);rows.forEach(x=>allRows.push({...x,_photoHash:fingerprint}))}
+    if(rows.length){fingerprints.push(fingerprint);variants.forEach(hash=>seenFingerprints.add(hash));allRows.push(...buildPhotoGradeRows(rows,fingerprint,variants))}
    }catch(photoError){console.warn('Не удалось распознать фотографию '+(i+1),photoError)}
   }
   if(!allRows.length)throw new Error(identityNotFound?'Не удалось однозначно найти твою строку. Проверь, что на фото видны ФИО или номер по списку 26.':'На выбранных фотографиях не удалось уверенно найти оценки.');
@@ -702,24 +783,51 @@ async function gradePhotoAnalyze(input){
  }catch(error){status.textContent=error.message||'Не удалось распознать оценки.'}finally{gradePhotoBusy=false}
 }
 function gradePhotoShowDraft(rows,fingerprints){
- const options=subjects();
- const body='<p class="notice">Распознано фотографий: '+fingerprints.length+'. Проверь предметы, оценки и даты. Каждая отмеченная строка будет добавлена отдельно.</p><div style="max-height:52vh;overflow:auto">'+rows.map((x,i)=>{
+ const openingGrades=data.grades.slice(),checked=reconcilePhotoGradeRows(rows,openingGrades),options=subjects();
+ const body='<p class="notice">Распознано фотографий: '+fingerprints.length+'. Проверь предметы, оценки и даты. Для спорных совпадений выбери действие.</p><div style="max-height:52vh;overflow:auto">'+checked.map((x,i)=>{
   const opts=[...new Set([...options,String(x.subject).trim()])].map(v=>'<option value="'+esc(v)+'" '+(v===String(x.subject).trim()?'selected':'')+'>'+esc(v)+'</option>').join('');
-  return '<div class="item" style="display:grid;grid-template-columns:24px minmax(0,1fr) 75px;gap:8px;align-items:center"><input type="checkbox" id="gradePhotoKeep'+i+'" checked><div><select id="gradePhotoSubject'+i+'" style="width:100%;background:#100b19;color:var(--text);border:1px solid #49345e;border-radius:10px;padding:8px">'+opts+'</select><input id="gradePhotoDate'+i+'" type="date" value="'+(/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')?x.date:'')+'" style="width:100%;margin-top:5px;background:#100b19;color:var(--text);border:1px solid #49345e;border-radius:10px;padding:7px"></div><input id="gradePhotoValue'+i+'" type="number" min="1" max="5" step="0.1" value="'+Number(x.value)+'" style="width:75px;background:#100b19;color:var(--text);border:1px solid #49345e;border-radius:10px;padding:9px"></div>';
+  const imported=x.importStatus==='imported',review=x.importStatus==='needsReview';
+  const reviewOptions=review?'<select id="gradePhotoReview'+i+'" style="width:100%"><option value="">Выбери действие</option><option value="skip">Пропустить</option><option value="new">Подтвердить как новую оценку</option>'+x.candidateIndexes.map(index=>{
+   const g=openingGrades[index];
+   return '<option value="link:'+index+'">Уже добавлена · '+esc(g.subject||'')+' · '+esc(g.value)+' · '+esc(g.date||'без даты')+'</option>';
+  }).join('')+'</select>':'';
+  return '<div class="item"><div style="display:grid;grid-template-columns:24px minmax(0,1fr) 75px;gap:8px;align-items:center"><input type="checkbox" id="gradePhotoKeep'+i+'" '+(imported||review?'disabled':'checked')+'><div><select id="gradePhotoSubject'+i+'" '+(imported?'disabled':'')+' style="width:100%;background:#100b19;color:var(--text);border:1px solid #49345e;border-radius:10px;padding:8px">'+opts+'</select><input id="gradePhotoDate'+i+'" type="date" '+(imported?'disabled':'')+' value="'+(/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')?x.date:'')+'" style="width:100%;margin-top:5px;background:#100b19;color:var(--text);border:1px solid #49345e;border-radius:10px;padding:7px"></div><input id="gradePhotoValue'+i+'" type="number" min="1" max="5" step="1" '+(imported?'disabled':'')+' value="'+Number(x.value)+'" style="width:75px;background:#100b19;color:var(--text);border:1px solid #49345e;border-radius:10px;padding:9px"></div><div class="tiny">'+(imported?'Уже добавлена':review?'Требуется сверка':'Можно добавить')+'</div>'+reviewOptions+'</div>';
  }).join('')+'</div>';
  modal('Проверка распознанных оценок',body,async()=>{
-  const additions=[];
-  for(let i=0;i<rows.length;i++){
-   if(!document.getElementById('gradePhotoKeep'+i).checked)continue;
-   const x=rows[i],subject=document.getElementById('gradePhotoSubject'+i).value.trim(),value=Number(document.getElementById('gradePhotoValue'+i).value),dateInput=document.getElementById('gradePhotoDate'+i).value,date=dateInput||localDateKey(new Date());
-   if(!subject||!Number.isInteger(value)||value<1||value>5){alert('Проверь предметы и оценки от 1 до 5.');return}
-   additions.push({id:uid(),subject,value,date,photoDateUnknown:!dateInput,comment:'Добавлено из фотографии',photoHash:x._photoHash});
+  const decisions=[],values=[];
+  for(let i=0;i<checked.length;i++){
+   const row=checked[i];let action='skip',index;
+   if(row.importStatus==='new'&&document.getElementById('gradePhotoKeep'+i).checked)action='add';
+   if(row.importStatus==='needsReview'){
+    const choice=document.getElementById('gradePhotoReview'+i).value;
+    if(choice==='new')action='add';
+    else if(choice.startsWith('link:')){
+     action='link';index=data.grades.indexOf(openingGrades[Number(choice.slice(5))]);
+     if(index<0)return alert('Оценки изменились. Закрой окно и повтори сверку.');
+    }
+   }
+   decisions.push({action,index,confirmed:row.importStatus==='needsReview'});
+   if(action!=='add')continue;
+   const subject=document.getElementById('gradePhotoSubject'+i).value.trim(),value=Number(document.getElementById('gradePhotoValue'+i).value),dateInput=document.getElementById('gradePhotoDate'+i).value;
+   if(!subject||!Number.isInteger(value)||value<1||value>5)return alert('Проверь предметы и оценки от 1 до 5.');
+   values[i]={subject,value,date:dateInput||localDateKey(new Date()),photoDateUnknown:!dateInput};
   }
-  if(!additions.length)return alert('Не выбрано ни одной оценки.');
-  if(additions.some(x=>gradePhotoAlreadyImported(x.photoHash,[],data.grades)))return alert('Одна из фотографий уже была импортирована. Закрой окно и выбери только новые снимки.');
-  const previousGrades=data.grades.slice();data.grades=dedupeImportedPhotoGrades([...data.grades,...additions]);const saveButton=document.getElementById('modalSave');if(saveButton){saveButton.disabled=true;saveButton.textContent='Сохраняю…'}try{await save();closeModal();showPage('grades')}catch(error){data.grades=previousGrades;renderGrades();if(saveButton){saveButton.disabled=false;saveButton.textContent='Повторить сохранение'}}
+  let plan;
+  try{plan=planPhotoGradeImport(rows,data.grades,decisions)}catch(error){return alert('Оценки изменились или совпадение неоднозначно. Закрой окно и повтори сверку.')}
+  if(!plan.addIndexes.length&&!plan.links.length)return alert('Не выбрано ни одной оценки для добавления или сверки.');
+  const additions=plan.addIndexes.map(i=>({...values[i],id:uid(),comment:'Добавлено из фотографии',photoHash:rows[i]._photoHash,photoRowId:rows[i].photoRowId,photoRowSource:rows[i].photoRowSource,photoRecognitionKey:rows[i].photoRecognitionKey}));
+  const previousGrades=data.grades.slice();
+  data.grades=[...applyPhotoGradeLinks(data.grades,rows,plan.links),...additions];
+  const saveButton=document.getElementById('modalSave');
+  if(saveButton){saveButton.disabled=true;saveButton.textContent='Сохраняю…'}
+  try{await save()}catch(error){
+   data.grades=previousGrades;renderGrades();
+   if(saveButton){saveButton.disabled=false;saveButton.textContent='Повторить сохранение'}
+   return;
+  }
+  closeModal();showPage('grades');
  });
- document.getElementById('modalSave').textContent='Добавить оценки ('+rows.length+')';
+ document.getElementById('modalSave').textContent='Сохранить выбранное';
 }
 function removeGrade(id,subject,value,position){const matches=data.grades.filter(x=>x.subject===subject);const target=id?data.grades.find(x=>x.id===id):matches[position];if(!target)return alert('Не удалось найти эту оценку. Обнови страницу и попробуй снова.');if(!confirm('Удалить оценку '+target.value+' по предмету «'+target.subject+'»?'))return;data.grades=data.grades.filter(x=>x!==target);save()}
 function clearAllGrades(){if(!data.grades.length)return alert('Оценок пока нет.');if(!confirm('Удалить ВСЕ оценки? Это действие нельзя отменить.'))return;data.grades=[];save()}
@@ -738,7 +846,7 @@ function quickAddGrades(){
  });
  const input=document.getElementById('fquickGrades');if(input)input.focus();
 }
-function editGrade(id){let x=data.grades.find(z=>z.id===id)||{subject:'',value:5,date:localDateKey(new Date()),comment:''};modal('Оценка',`${subjectOptions(x.subject)}${field('fvalue','Оценка (1–5)',x.value,'number','min="1" max="5" step="0.1"')}${field('fdate','Дата',x.date,'date')}${field('fcomment','Комментарий',x.comment)}`,()=>{let o={id:x.id||uid(),subject:val('fsubject'),value:+val('fvalue'),date:val('fdate'),comment:val('fcomment')};if(!o.subject||!o.value||o.value<1||o.value>5)return alert('Проверь предмет и оценку от 1 до 5');if(x.id)data.grades=data.grades.map(z=>z.id===id?o:z);else data.grades.push(o);closeModal();save()})}
+function editGrade(id){let x=data.grades.find(z=>z.id===id)||{subject:'',value:5,date:localDateKey(new Date()),comment:''};modal('Оценка',`${subjectOptions(x.subject)}${field('fvalue','Оценка (1–5)',x.value,'number','min="1" max="5" step="0.1"')}${field('fdate','Дата',x.date,'date')}${field('fcomment','Комментарий',x.comment)}`,()=>{let o={...x,id:x.id||uid(),subject:val('fsubject'),value:+val('fvalue'),date:val('fdate'),comment:val('fcomment')};if(!o.subject||!o.value||o.value<1||o.value>5)return alert('Проверь предмет и оценку от 1 до 5');if(x.id)data.grades=data.grades.map(z=>z.id===id?o:z);else data.grades.push(o);closeModal();save()})}
 function editHomework(id){let x=data.homework.find(z=>z.id===id)||{subject:'',text:'',due:'',done:false};modal('Домашнее задание',`${subjectOptions(x.subject)}<div class="field"><label>Что задать</label><textarea id="ftext">${esc(x.text)}</textarea></div>${field('fdue','Срок сдачи',x.due,'date')}`,()=>{let o={id:x.id||uid(),subject:val('fsubject'),text:val('ftext'),due:val('fdue'),done:x.done};if(!o.subject||!o.text)return alert('Заполни предмет и задание');if(x.id)data.homework=data.homework.map(z=>z.id===id?o:z);else data.homework.push(o);closeModal();save()})}
 function toggleHomework(id){data.homework=data.homework.map(x=>x.id===id?{...x,done:!x.done}:x);save()}
 function editEvent(id){let x=data.events.find(z=>z.id===id)||{title:'',date:localDateKey(new Date()),subject:'',description:''};modal('Событие',`${field('ftitle','Название',x.title)}${field('fdate','Дата',x.date,'date')}${subjectOptions(x.subject)}<div class="field"><label>Описание</label><textarea id="fdescription">${esc(x.description||'')}</textarea></div>`,()=>{let o={id:x.id||uid(),title:val('ftitle'),date:val('fdate'),subject:val('fsubject'),description:val('fdescription')};if(!o.title||!o.date)return alert('Укажи название и дату');if(x.id)data.events=data.events.map(z=>z.id===id?o:z);else data.events.push(o);closeModal();save()})}
