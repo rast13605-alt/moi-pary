@@ -23,4 +23,20 @@ jobs:
         with:
           node-version: 22
       - run: node --test
-      - run: node tests/app-data-storage.browser.cjs
+      - name: Locate Chrome
+        shell: bash
+        run: |
+          chrome="$(command -v google-chrome-stable || command -v google-chrome)"
+          "$chrome" --version
+          echo "CHROME_PATH=$chrome" >> "$GITHUB_ENV"
+      - name: Browser storage tests
+        run: node tests/app-data-storage.browser.cjs
+        env:
+          MOI_PARY_BROWSER_LOG_DIR: ${{ runner.temp }}/moi-pary-browser-logs
+      - name: Upload browser diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-diagnostics
+          path: ${{ runner.temp }}/moi-pary-browser-logs
+          if-no-files-found: warn

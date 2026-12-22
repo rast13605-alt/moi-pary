@@ -3,11 +3,11 @@
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const http=require('node:http'),{spawn}=require('node:child_process');
 const root=path.join(__dirname,'..');
-const candidates=[process.env.CHROME_PATH,
+const candidates=[
  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
- '/usr/bin/chromium','/usr/bin/google-chrome'].filter(Boolean);
-const browser=candidates.find(p=>fs.existsSync(p));
+ '/usr/bin/google-chrome-stable','/usr/bin/google-chrome','/usr/bin/chromium'];
+const browser=process.env.CHROME_PATH||candidates.find(p=>fs.existsSync(p));
 if(!browser){console.error('Set CHROME_PATH to a Chromium browser executable.');process.exit(1)}
 
 const page=String.raw`<!doctype html><meta charset="utf-8"><pre id="result">running</pre>
@@ -185,29 +185,68 @@ const server=http.createServer((req,res)=>{
 });
 (async()=>{
  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'moi-pary-query-test-'));
- let child,timer;
+ let child,timer,closed,logDirectory,stdoutFd,stderrFd,launchError,failure;
+ let termination={code:null,signal:null},reported=false;
  try{
+  const logRoot=process.env.MOI_PARY_BROWSER_LOG_DIR||os.tmpdir();
+  fs.mkdirSync(logRoot,{recursive:true});
+  logDirectory=fs.mkdtempSync(path.join(logRoot,'moi-pary-browser-logs-'));
+  stdoutFd=fs.openSync(path.join(logDirectory,'stdout.log'),'w');
+  stderrFd=fs.openSync(path.join(logDirectory,'stderr.log'),'w');
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const url='http://127.0.0.1:'+server.address().port+'/';
-  child=spawn(browser,[
-   '--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check',
-   '--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost',
-   '--user-data-dir='+profile,url
-  ],{stdio:'ignore',windowsHide:true});
+  console.log('Browser executable:',browser);
+  try{
+   child=spawn(browser,[
+    '--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check',
+    '--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost',
+    '--user-data-dir='+profile,url
+   ],{stdio:['ignore',stdoutFd,stderrFd],windowsHide:true});
+  }catch(error){launchError=error;throw error}
+  closed=new Promise(resolve=>{
+   child.once('error',error=>{launchError=error});
+   child.once('close',(code,signal)=>{termination={code,signal};resolve()});
+  });
   const result=await new Promise((resolve,reject)=>{
    receiveResult=resolve;
    timer=setTimeout(()=>reject(Error('Browser test timed out')),45000);
    child.once('error',reject);
-   child.once('exit',code=>reject(Error('Browser exited before reporting: '+code)));
+   child.once('close',(code,signal)=>reject(Error('Browser exited before reporting: code='+code+', signal='+signal)));
   });
+  reported=true;
   console.log(result.message);
-  if(result.status!=='pass')process.exitCode=1;
- }catch(error){console.error(error.message);process.exitCode=1}
+  if(result.status!=='pass')throw Error('Browser reported a failed test');
+ }catch(error){failure=error;process.exitCode=1}
  finally{
   clearTimeout(timer);
-  if(child&&child.exitCode===null){
-   const closed=new Promise(resolve=>child.once('close',resolve));
-   child.kill();await Promise.race([closed,new Promise(resolve=>setTimeout(resolve,3000))]);
+  if(child&&child.pid&&child.exitCode===null&&child.signalCode===null)child.kill();
+  if(closed){
+   let stopTimer;
+   await Promise.race([closed,new Promise(resolve=>{stopTimer=setTimeout(resolve,3000)})]);
+   clearTimeout(stopTimer);
+  }
+  if(stdoutFd!==undefined)fs.closeSync(stdoutFd);
+  if(stderrFd!==undefined)fs.closeSync(stderrFd);
+  if(logDirectory){
+   const details={browser,reported,termination,launchError:launchError&&{code:launchError.code,message:launchError.message},
+    failure:failure&&failure.message};
+   fs.writeFileSync(path.join(logDirectory,'process.json'),JSON.stringify(details,null,2));
+   console.log('Browser diagnostics:',logDirectory);
+   if(failure){
+    console.error(failure.message,JSON.stringify(details));
+    for(const name of ['stdout.log','stderr.log']){
+     const file=path.join(logDirectory,name);
+     if(!fs.existsSync(file))continue;
+     const fd=fs.openSync(file,'r');
+     try{
+      const size=fs.fstatSync(fd).size,buffer=Buffer.alloc(Math.min(size,12000));
+      fs.readSync(fd,buffer,0,buffer.length,Math.max(0,size-buffer.length));
+      if(buffer.length)console.error(name+' (tail):\n'+buffer.toString('utf8'));
+     }finally{fs.closeSync(fd)}
+    }
+   }
+  }else if(failure){
+   console.error(failure.message);
   }
   server.close();
   const absolute=path.resolve(profile),parent=path.resolve(os.tmpdir());
