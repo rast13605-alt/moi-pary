@@ -102,7 +102,13 @@ test('actual chat integration uses date overrides and never writes storage',asyn
   MoiParyAppQueries:require('../app-data-queries.js'),LESSON_TIMES:['08:30–10:00'],console,
   localDateKey:d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'),
   localStorage:{setItem(){throw Error('read must not write')}},indexedDB:{open(){throw Error('read must not open storage')}}};
- vm.runInNewContext(line+'\n'+html.slice(start,end),context);
+ context.coreWriteBlocked=false;context.corePendingCount=0;
+ context.coreStore={load:async()=>({status:'ready',data:frozen})};
+ context.coreNormalize=x=>x;
+ context.fresh=()=>({lessons:[],grades:[],homework:[],events:[],notes:[],exceptions:[]});
+ context.localStorage.getItem=()=>null;
+ const readStart=html.indexOf('async function readCurrentAppQueryData('),readEnd=html.indexOf('let selectedDay=',readStart);
+ vm.runInNewContext(line+'\n'+html.slice(readStart,readEnd)+'\n'+html.slice(start,end),context);
  const reply=await context.aiBuildContext('Расписание на завтра');
  const result=JSON.parse(reply.slice(reply.indexOf('{')));
  assert.equal(result.results.schedule.total,0);
@@ -126,8 +132,8 @@ test('offline assets include the query module and inline scripts parse',()=>{
  const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
  const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
  const worker=fs.readFileSync(path.join(__dirname,'../service-worker.js'),'utf8');
- assert.match(html,/<script src="\.\/app-data-queries\.js"><\/script>/);
- assert.match(worker,/['"]\.\/app-data-queries\.js['"]/);
+ assert.match(html,/<script src="\.\/app-data-queries\.js\?v=\d+"><\/script>/);
+ assert.match(worker,/['"]app-data-queries\.js['"]/);
  for(const [,script] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi))new vm.Script(script);
 });
 

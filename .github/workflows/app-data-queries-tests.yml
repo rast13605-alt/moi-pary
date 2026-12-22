@@ -5,6 +5,8 @@ on:
     paths:
       - index.html
       - app-data-queries.js
+      - app-storage.js
+      - study-insights.js
       - service-worker.js
       - tests/**
       - .github/workflows/app-data-queries-tests.yml
@@ -20,4 +22,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/*.test.cjs
+      - run: node --test
+      - run: node tests/app-data-storage.browser.cjs
