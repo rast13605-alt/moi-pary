@@ -1,6 +1,6 @@
-/* moi-pary-build:94 */
+/* moi-pary-build:95 */
 (function(root,factory){
- const api=factory();api.BUILD=94;
+ const api=factory();api.BUILD=95;
  if(typeof module==='object'&&module.exports)module.exports=api;
  else root.MoiParyAppQueries=api;
 })(globalThis,function(){

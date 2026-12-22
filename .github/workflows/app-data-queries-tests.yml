@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - index.html
+      - ai-library.js
+      - ai-library-ui.js
       - app-data-queries.js
       - app-storage.js
       - study-insights.js
@@ -13,6 +15,7 @@ on:
   push:
     branches:
       - feat/ai-app-data-queries
+      - feat/ai-history-storage
 
 jobs:
   test:
