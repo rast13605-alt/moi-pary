@@ -449,6 +449,7 @@ button::-moz-focus-inner{border:0!important}
 
 </nav>
 <div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()"><div class="modal"><div id="modalContent"></div></div></div>
+<script src="./study-insights.js"></script>
 <script>
 const GRADE_PHOTO_IDENTITY_KEY='moiParyGradePhotoIdentity';
 function gradePhotoGetIdentity(){
@@ -850,6 +851,10 @@ async function aiBuildContext(text){
   const groups={};
   grades.forEach(x=>{if(!x.subject)return;(groups[x.subject]??=[]).push(Number(x.value))});
   context.gradeSummary=Object.entries(groups).map(([subject,values])=>({subject,count:values.length,average:values.reduce((a,b)=>a+b,0)/values.length}));
+  if(globalThis.MoiParyStudyInsights){
+   context.gradeInsights=globalThis.MoiParyStudyInsights.summarizeStudyGrades(grades,localDateKey(today));
+   context.gradeInsightsGuide='recent и previous — два последовательных периода по 30 календарных дней. Оценки без известной даты входят в общую статистику, но не в сравнение периодов. change — разница средних. prioritySubjects отмечает предметы со средним за недавний период ниже 4 при двух и более оценках или снижением минимум на 0,5 при двух и более оценках в каждом периоде. Это ориентиры для повторения. Не выводи слабые темы из одних оценок без сведений о темах.';
+  }
  }
  if(includeHomework){
   context.homework=(Array.isArray(appData.homework)?appData.homework:[]).map(x=>({subject:x.subject,text:x.text,due:x.due||'',done:!!x.done}));
@@ -1335,6 +1340,6 @@ function aiScheduleApply(){
 
 document.getElementById('exceptionDate')?.addEventListener('change',renderExceptions);
 (async()=>{await initializeCoreStorage();showPage('home');render()})();
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=89',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js?v=90',{updateViaCache:'none'}).catch(err=>console.warn('SW registration failed',err)));}
 </script>
 </body></html>

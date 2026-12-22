@@ -1,0 +1,23 @@
+name: Study insights tests
+
+on:
+  pull_request:
+    paths:
+      - index.html
+      - study-insights.js
+      - service-worker.js
+      - tests/study-insights.test.cjs
+      - .github/workflows/study-insights-tests.yml
+  push:
+    branches:
+      - feat/ai-study-insights
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/*.test.cjs
