@@ -1,7 +1,7 @@
 // Run with: node tests/app-data-storage.browser.cjs
 // Uses a temporary browser profile and an isolated local test database.
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
-const http=require('node:http'),{spawn}=require('node:child_process');
+const http=require('node:http'),{spawn,execFile}=require('node:child_process');
 const root=path.join(__dirname,'..');
 const candidates=[
  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
@@ -183,6 +183,43 @@ const server=http.createServer((req,res)=>{
   pathname.endsWith('.json')?'application/json':pathname.endsWith('.svg')?'image/svg+xml':'text/html; charset=utf-8');
  res.end(typeof content==='function'?content():content);
 });
+async function waitForBrowserClose(closed,timeout){
+ let timer;
+ try{
+  return await Promise.race([closed.then(()=>true),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),timeout)})]);
+ }finally{clearTimeout(timer)}
+}
+async function stopBrowser(child,closed){
+ if(!closed)return;
+ if(child?.pid){
+  if(process.platform==='win32'){
+   if(child.exitCode===null&&child.signalCode===null){
+    const error=await new Promise(resolve=>execFile('taskkill.exe',['/PID',String(child.pid),'/T','/F'],
+     {windowsHide:true,timeout:5000},resolve));
+    if(error){
+     if(child.exitCode===null&&child.signalCode===null)child.kill();
+     await waitForBrowserClose(closed,5000);
+     throw Error('Could not confirm Chromium process tree termination; profile retained');
+    }
+   }
+  }else{
+   const signalGroup=signal=>{
+    try{process.kill(-child.pid,signal);return true}
+    catch(error){if(error.code==='ESRCH')return false;throw error}
+   };
+   signalGroup('SIGTERM');
+   await waitForBrowserClose(closed,5000);
+   // The browser may have exited before its remaining child processes.
+   signalGroup('SIGKILL');
+   const deadline=Date.now()+5000;
+   while(signalGroup(0)){
+    if(Date.now()>=deadline)throw Error('Chromium process group did not terminate; profile retained');
+    await new Promise(resolve=>setTimeout(resolve,50));
+   }
+  }
+ }
+ if(!await waitForBrowserClose(closed,5000))throw Error('Browser did not terminate; profile retained');
+}
 (async()=>{
  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'moi-pary-query-test-'));
  let child,timer,closed,logDirectory,stdoutFd,stderrFd,launchError,failure;
@@ -201,7 +238,7 @@ const server=http.createServer((req,res)=>{
     '--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check',
     '--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost',
     '--user-data-dir='+profile,url
-   ],{stdio:['ignore',stdoutFd,stderrFd],windowsHide:true});
+   ],{stdio:['ignore',stdoutFd,stderrFd],windowsHide:true,detached:process.platform!=='win32'});
   }catch(error){launchError=error;throw error}
   closed=new Promise(resolve=>{
    child.once('error',error=>{launchError=error});
@@ -219,11 +256,19 @@ const server=http.createServer((req,res)=>{
  }catch(error){failure=error;process.exitCode=1}
  finally{
   clearTimeout(timer);
-  if(child&&child.pid&&child.exitCode===null&&child.signalCode===null)child.kill();
-  if(closed){
-   let stopTimer;
-   await Promise.race([closed,new Promise(resolve=>{stopTimer=setTimeout(resolve,3000)})]);
-   clearTimeout(stopTimer);
+  server.close();
+  try{
+   await stopBrowser(child,closed);
+   const absolute=path.resolve(profile),parent=path.resolve(os.tmpdir());
+   if(path.dirname(absolute)!==parent||!path.basename(absolute).startsWith('moi-pary-query-test-'))
+    throw Error('Unexpected browser profile path');
+   // Chromium can retain profile files briefly after its processes exit.
+   await new Promise(resolve=>setTimeout(resolve,500));
+   await fs.promises.rm(absolute,{recursive:true,force:true,maxRetries:20,retryDelay:250});
+  }catch(error){
+   console.error('Browser profile cleanup failed:',profile,error.message);
+   if(!failure)failure=error;
+   process.exitCode=1;
   }
   if(stdoutFd!==undefined)fs.closeSync(stdoutFd);
   if(stderrFd!==undefined)fs.closeSync(stderrFd);
@@ -248,9 +293,5 @@ const server=http.createServer((req,res)=>{
   }else if(failure){
    console.error(failure.message);
   }
-  server.close();
-  const absolute=path.resolve(profile),parent=path.resolve(os.tmpdir());
-  if(path.dirname(absolute)===parent&&path.basename(absolute).startsWith('moi-pary-query-test-'))
-   fs.rmSync(absolute,{recursive:true,force:true,maxRetries:5,retryDelay:200});
  }
 })();
